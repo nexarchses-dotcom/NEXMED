@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#10202F">
+<title>NEXMED · Medical Supplies Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --ink:#10202F; --ink2:#31485C; --mut:#6B7F8F;
+  --paper:#F3F6F5; --card:#FFFFFF; --line:#DCE5E3;
+  --teal:#0E7C7B; --teal-d:#0A5B5A; --teal-t:#E2F0EF;
+  --cyan:#1FB6D5; --amber:#DE9B2D; --amber-t:#FBF1DD;
+  --red:#CC4B4B; --red-t:#F9E7E7; --green:#2E9E6B; --green-t:#E3F2EB;
+  --r:12px; --sh:0 1px 3px rgba(16,32,47,.08),0 4px 14px rgba(16,32,47,.06);
+  --fd:'Chakra Petch',sans-serif; --fb:'Inter',sans-serif; --fm:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--fb);background:var(--paper);color:var(--ink);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none;font-size:inherit;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14.5px;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;width:100%;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--teal)}
+label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin:10px 0 4px;letter-spacing:.02em}
+.mono{font-family:var(--fm)}
+a{color:var(--teal)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- login ---------- */
+#login{position:fixed;inset:0;background:linear-gradient(160deg,#10202F 0%,#0E3140 55%,#0E5150 100%);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.login-card{width:100%;max-width:380px;background:rgba(255,255,255,.05);border:1px solid rgba(143,227,242,.25);border-radius:16px;padding:34px 30px;backdrop-filter:blur(8px);color:#EAF4F6}
+.brand{font-family:var(--fd);font-weight:700;font-size:26px;letter-spacing:.06em;color:#fff}
+.brand b{color:var(--cyan)}
+.brand-sub{font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;color:#8FB4BF;margin:2px 0 26px}
+.login-card label{color:#B9D3DA}
+.login-card input{background:rgba(255,255,255,.08);border-color:rgba(143,227,242,.3);color:#fff}
+.login-card input::placeholder{color:#7E9AA5}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--teal);color:#fff;font-weight:600;border-radius:9px;padding:10px 18px;transition:background .15s;white-space:nowrap}
+.btn:hover{background:var(--teal-d)}
+.btn.full{width:100%;margin-top:20px;padding:12px}
+.btn.ghost{background:transparent;color:var(--teal);border:1.5px solid var(--teal)}
+.btn.ghost:hover{background:var(--teal-t)}
+.btn.warn{background:var(--red)}.btn.warn:hover{background:#A93C3C}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:7px}
+.login-foot{margin-top:22px;font-size:11.5px;color:#7E9AA5;text-align:center}
+.demo-note{margin-top:14px;padding:10px 12px;border:1px dashed rgba(143,227,242,.35);border-radius:9px;font-size:12.5px;color:#A9CBD4}
+
+/* ---------- shell ---------- */
+#app{display:none;min-height:100%}
+header{position:sticky;top:0;z-index:40;background:var(--ink);color:#DFEDF0;display:flex;align-items:center;gap:14px;padding:10px 16px}
+header .brand{font-size:18px}
+#scanDock{flex:1;max-width:560px;display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(143,227,242,.28);border-radius:10px;padding:4px 4px 4px 12px}
+#scanDock svg{flex:none;opacity:.8}
+#scanInput{background:transparent;border:none;color:#fff;padding:6px 2px;font-family:var(--fm);font-size:13.5px}
+#scanInput::placeholder{color:#7E9AA5;font-family:var(--fb)}
+.dock-btn{flex:none;background:var(--cyan);color:var(--ink);font-weight:700;font-size:12px;border-radius:7px;padding:7px 11px;letter-spacing:.03em}
+#netDot{width:9px;height:9px;border-radius:50%;background:var(--amber);flex:none}
+#netDot.on{background:#3ED598}
+#userChip{font-size:12.5px;color:#A9CBD4;white-space:nowrap}
+main{display:flex;min-height:calc(100vh - 57px)}
+nav#side{width:212px;flex:none;background:#fff;border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:57px;height:calc(100vh - 57px);overflow:auto}
+.nav-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 12px;border-radius:9px;color:var(--ink2);font-weight:500;margin-bottom:2px}
+.nav-item svg{flex:none}
+.nav-item.on{background:var(--teal-t);color:var(--teal-d);font-weight:600}
+.nav-item:hover:not(.on){background:var(--paper)}
+.nav-sec{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);padding:14px 12px 6px}
+#view{flex:1;padding:22px;max-width:1200px;width:100%;margin:0 auto}
+nav#bottom{display:none}
+
+/* ---------- components ---------- */
+h1.page{font-family:var(--fd);font-size:21px;font-weight:600;letter-spacing:.02em;margin-bottom:4px}
+.page-sub{color:var(--mut);font-size:13px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-bottom:16px}
+.card h3{font-family:var(--fd);font-size:14.5px;font-weight:600;letter-spacing:.03em;margin-bottom:12px;color:var(--ink2)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh)}
+.kpi .n{font-family:var(--fd);font-size:26px;font-weight:700;line-height:1.1}
+.kpi .l{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-top:3px}
+.kpi.warn .n{color:var(--amber)}.kpi.bad .n{color:var(--red)}.kpi.ok .n{color:var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:#FAFCFB}
+.tr-click{cursor:pointer}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:20px;padding:2px 10px;white-space:nowrap}
+.chip.ok{background:var(--green-t);color:var(--green)}
+.chip.warn{background:var(--amber-t);color:#A9761B}
+.chip.bad{background:var(--red-t);color:var(--red)}
+.chip.mut{background:var(--paper);color:var(--mut)}
+.chip.teal{background:var(--teal-t);color:var(--teal-d)}
+.lot-chip{display:inline-flex;gap:6px;align-items:center;font-family:var(--fm);font-size:11.5px;border-radius:7px;padding:3px 8px;margin:2px 4px 2px 0;border:1px solid var(--line);background:#fff}
+.lot-chip i{width:8px;height:8px;border-radius:50%;flex:none}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar input[type=search]{max-width:280px}
+.spacer{flex:1}
+.empty{padding:36px 20px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink2);margin-bottom:4px}
+
+/* ---------- modal & sheet ---------- */
+#modalWrap{position:fixed;inset:0;background:rgba(16,32,47,.55);z-index:60;display:none;align-items:flex-end;justify-content:center;padding:0}
+#modalWrap.open{display:flex}
+#modal{background:#fff;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:22px;animation:up .22s ease}
+@keyframes up{from{transform:translateY(28px);opacity:.4}to{transform:none;opacity:1}}
+@media(min-width:720px){#modalWrap{align-items:center;padding:20px}#modal{border-radius:16px}}
+#modal h2{font-family:var(--fd);font-size:17px;margin-bottom:6px}
+.modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+#toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-size:13.5px;z-index:90;display:none;box-shadow:var(--sh);max-width:92vw;text-align:center}
+@media(min-width:900px){#toast{bottom:28px}}
+
+/* ---------- camera scanner ---------- */
+#camWrap{position:fixed;inset:0;background:#000;z-index:80;display:none;flex-direction:column}
+#camWrap.open{display:flex}
+#camVideo{flex:1;object-fit:cover;width:100%}
+#camBar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;color:#fff;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+#camReticle{position:absolute;top:50%;left:50%;width:min(72vw,340px);height:150px;transform:translate(-50%,-50%);border:2.5px solid var(--cyan);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+#camHint{position:absolute;bottom:36px;left:0;right:0;text-align:center;color:#fff;font-size:13px}
+
+/* ---------- charts ---------- */
+.chart-svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* ---------- responsive ---------- */
+@media(max-width:899px){
+  nav#side{display:none}
+  main{min-height:auto}
+  #view{padding:16px 14px 92px}
+  .g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}
+  header{flex-wrap:wrap;padding:10px 12px}
+  header .brand{font-size:16px}
+  #scanDock{order:3;flex-basis:100%;max-width:none}
+  #userChip{display:none}
+  nav#bottom{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:50;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  nav#bottom button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--mut);padding:6px 2px;border-radius:8px}
+  nav#bottom button.on{color:var(--teal)}
+  .table-wrap{overflow-x:auto;margin:0 -14px;padding:0 14px}
+}
+@media(min-width:900px){.table-wrap{overflow-x:auto}}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="login">
+  <div class="login-card">
+    <div class="brand">NEX<b>MED</b></div>
+    <div class="brand-sub">Medical Supplies Management</div>
+    <label>User</label>
+    <select id="loginUser"></select>
+    <label>PIN / Password</label>
+    <input type="password" id="loginPin" placeholder="Enter your PIN" autocomplete="current-password">
+    <button class="btn full" id="loginBtn">Sign in</button>
+    <div class="demo-note" id="demoNote">Running in <b>demo mode</b> with sample data. Default PIN for all users: <span class="mono">1234</span>. Connect your Google Sheet backend in Settings → Backend.</div>
+    <div class="login-foot">NEXARCH Systems Engineering · CYRABELL Platform<br>Precision. Scale. Control.</div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+<header>
+  <div class="brand">NEX<b style="color:var(--cyan)">MED</b></div>
+  <div id="scanDock">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8FE3F2" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M11 8v8M15 8v5M17 8v8"/></svg>
+    <input id="scanInput" placeholder="Scan barcode / RFID or type SKU…" autocomplete="off">
+    <button class="dock-btn" id="camBtn">📷 CAMERA</button>
+    <button class="dock-btn" id="rfidBtn" style="background:#8FE3F2">RFID</button>
+  </div>
+  <span class="spacer"></span>
+  <span id="userChip"></span>
+  <span id="netDot" title="Sync status"></span>
+  <button class="btn sm ghost" style="border-color:#3E5A6C;color:#A9CBD4" id="logoutBtn">Sign out</button>
+</header>
+
+<main>
+  <nav id="side"></nav>
+  <div id="view"></div>
+</main>
+<nav id="bottom"></nav>
+</div>
+
+<!-- modal / toast / camera -->
+<div id="modalWrap"><div id="modal"></div></div>
+<div id="toast"></div>
+<div id="camWrap">
+  <video id="camVideo" autoplay playsinline muted></video>
+  <div id="camBar"><b style="font-family:var(--fd)">SCAN BARCODE</b><button class="btn sm warn" id="camClose">Close</button></div>
+  <div id="camReticle"></div>
+  <div id="camHint">Point camera at barcode · EAN, Code128, QR, DataMatrix supported</div>
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+ * NEXMED · CYRABELL Platform · NEXARCH Systems Engineering
+ * Single-file app: config-driven, offline-first (IndexedDB),
+ * Google Sheets/Apps Script backend, GitHub Pages hostable.
+ * ============================================================ */
+
+/* ---------------- CONFIG (persisted, editable in Settings) ---------------- */
+const DEFAULT_CFG = {
+  orgName: 'NEXMED Facility',
+  apiUrl: '',            // Apps Script /exec URL — empty = local/demo mode
+  apiToken: '',
+  currency: '₱',
+  expiryWarnDays: 90,
+  expiryCritDays: 30,
+  locations: ['MAIN STORE','PHARMACY','ER','OR','WARD-1','WARD-2'],
+  departments: ['Emergency','Operating Room','Pharmacy','Ward 1','Ward 2','Laboratory','OPD'],
+  categories: ['Consumables','Medicines','PPE','Instruments','IV & Infusion','Diagnostics','Surgical'],
+  autoSyncMins: 5,
+  fefoEnforce: true
+};
+let CFG = Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem('nexmed.cfg') || '{}'));
+const saveCfg = () => localStorage.setItem('nexmed.cfg', JSON.stringify(CFG));
+
+/* ---------------- tiny helpers ---------------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtN = n => Number(n||0).toLocaleString();
+const fmtC = n => CFG.currency + Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const today = () => new Date().toISOString().slice(0,10);
+const uid = p => p + '-' + Date.now().toString(36).toUpperCase() + Math.floor(Math.random()*99);
+const daysTo = d => d ? Math.floor((new Date(d) - new Date())/86400000) : Infinity;
+function toast(msg, ms=2600){ const t=$('#toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._x); t._x=setTimeout(()=>t.style.display='none', ms); }
+async function sha256(s){ const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+
+/* ---------------- IndexedDB layer ---------------- */
+const STORES = ['items','lots','movements','suppliers','orders','alerts','integrations','users','sales','zreads','outbox'];
+const KEYS = { items:'sku', lots:'lotId', movements:'id', suppliers:'id', orders:'poId', alerts:'id', integrations:'id', users:'id', sales:'saleId', zreads:'zId', outbox:'qid' };
+let idb;
+function dbOpen(){ return new Promise((res,rej)=>{ const r=indexedDB.open('nexmed', 4);
+  r.onupgradeneeded = e => { const d=e.target.result; STORES.forEach(s=>{ if(!d.objectStoreNames.contains(s)) d.createObjectStore(s,{keyPath:KEYS[s]}); }); };
+  r.onsuccess = e => { idb = e.target.result; res(); }; r.onerror = () => rej(r.error); });}
+const tx = (s,m='readonly') => idb.transaction(s,m).objectStore(s);
+const dbAll = s => new Promise(res=>{ const r=tx(s).getAll(); r.onsuccess=()=>res(r.result||[]); });
+const dbPut = (s,o) => new Promise(res=>{ const r=tx(s,'readwrite').put(o); r.onsuccess=()=>res(); });
+const dbDel = (s,k) => new Promise(res=>{ const r=tx(s,'readwrite').delete(k); r.onsuccess=()=>res(); });
+const dbClear = s => new Promise(res=>{ const r=tx(s,'readwrite').clear(); r.onsuccess=()=>res(); });
+async function dbBulk(s, arr){ for (const o of arr) await dbPut(s,o); }
+
+/* in-memory state, refreshed from IDB */
+const S = { items:[], lots:[], movements:[], suppliers:[], orders:[], alerts:[], integrations:[], users:[], sales:[], zreads:[], user:null };
+async function loadState(){ for (const s of STORES.filter(x=>x!=='outbox')) S[s] = await dbAll(s); }
+
+/* ---------------- backend sync ---------------- */
+function setNet(on){ $('#netDot').classList.toggle('on', !!on); $('#netDot').title = on ? 'Synced with backend' : (CFG.apiUrl ? 'Offline — changes queued' : 'Local mode — no backend configured'); }
+async function api(action, payload){
+  if (!CFG.apiUrl) throw new Error('local');
+  const r = await fetch(CFG.apiUrl, { method:'POST', body: JSON.stringify({ token: CFG.apiToken, action, payload, userId: S.user?.id }) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error||'api'); return j;
+}
+async function pullAll(){
+  if (!CFG.apiUrl) return false;
+  try {
+    const j = await api('pullAll', {});
+    const d = j.data;
+    for (const s of ['items','lots','movements','suppliers','orders','alerts','integrations','users','sales','zreads']){
+      if (Array.isArray(d[s])) { await dbClear(s); await dbBulk(s, d[s].filter(o=>o[KEYS[s]])); }
+    }
+    await loadState(); setNet(true); return true;
+  } catch(e){ setNet(false); return false; }
+}
+async function queue(action, payload){
+  await dbPut('outbox', { qid: uid('Q'), action, payload, ts: Date.now() });
+  flushOutbox();
+}
+let flushing = false;
+async function flushOutbox(){
+  if (flushing || !CFG.apiUrl) { setNet(false); return; }
+  flushing = true;
+  try {
+    const q = (await dbAll('outbox')).sort((a,b)=>a.ts-b.ts);
+    for (const it of q){ await api(it.action, it.payload); await dbDel('outbox', it.qid); }
+    setNet(true);
+  } catch(e){ setNet(false); }
+  flushing = false;
+}
+window.addEventListener('online', flushOutbox);
+setInterval(()=>{ if (CFG.apiUrl){ flushOutbox(); } }, (CFG.autoSyncMins||5)*60000);
+
+/* ---------------- domain logic ---------------- */
+const onHand = sku => S.lots.filter(l=>l.sku===sku && Number(l.qty)>0).reduce((a,l)=>a+Number(l.qty),0);
+const activeLots = sku => S.lots.filter(l=>l.sku===sku && Number(l.qty)>0).sort((a,b)=> (a.expiry||'9999') < (b.expiry||'9999') ? -1 : 1); // FEFO order
+const itemBy = v => S.items.find(i => i.sku===v || i.barcode===v || i.rfid===v);
+const stockValue = () => S.items.reduce((a,i)=> a + onHand(i.sku)*Number(i.unitCost||0), 0);
+function expChip(exp){
+  const d = daysTo(exp);
+  if (!exp) return '<span class="chip mut">no expiry</span>';
+  if (d < 0) return `<span class="chip bad">expired</span>`;
+  if (d <= CFG.expiryCritDays) return `<span class="chip bad">${d}d left</span>`;
+  if (d <= CFG.expiryWarnDays) return `<span class="chip warn">${d}d left</span>`;
+  return `<span class="chip ok">${exp}</span>`;
+}
+function stockChip(i){
+  const q = onHand(i.sku);
+  if (q <= 0) return '<span class="chip bad">stock-out</span>';
+  if (Number(i.reorderPoint)>0 && q <= Number(i.reorderPoint)) return '<span class="chip warn">low</span>';
+  return '<span class="chip ok">in stock</span>';
+}
+async function postMovement(m){
+  m.id = uid('MV'); m.ts = new Date().toISOString(); m.userId = S.user?.id || '';
+  await dbPut('movements', m); S.movements.push(m);
+  // apply to lots locally (mirrors server logic)
+  let lot = S.lots.find(l => l.sku===m.sku && String(l.lotNo)===String(m.lotNo));
+  if (!lot && ['RECEIVE','ADJUST','COUNT'].includes(m.type)){
+    lot = { lotId: uid('LOT'), sku:m.sku, lotNo:m.lotNo||'-', expiry:m.expiry||'', qty:0, location:m.toLoc||m.fromLoc||'MAIN STORE', receivedAt:new Date().toISOString(), status:'ACTIVE' };
+    S.lots.push(lot);
+  }
+  if (lot){
+    if (m.type==='RECEIVE') lot.qty = Number(lot.qty) + Number(m.qty);
+    else if (m.type==='ISSUE') lot.qty = Math.max(0, Number(lot.qty) - Number(m.qty));
+    else if (m.type==='ADJUST' || m.type==='COUNT') lot.qty = Number(m.qty);
+    else if (m.type==='TRANSFER' && m.toLoc) lot.location = m.toLoc;
+    lot.status = Number(lot.qty)>0 ? 'ACTIVE' : 'DEPLETED';
+    await dbPut('lots', lot);
+  }
+  queue('postMovement', m);
+  localAlertCheck(m.sku);
+}
+async function localAlertCheck(sku){
+  const i = itemBy(sku); if (!i) return;
+  const q = onHand(sku);
+  if (q<=0) pushAlert('STOCK_OUT','critical', `STOCK-OUT: ${i.name} (${sku}) — zero on hand.`);
+  else if (Number(i.reorderPoint)>0 && q<=Number(i.reorderPoint)) pushAlert('LOW_STOCK','warn', `${i.name} (${sku}) low: ${q} ${i.unit} (ROP ${i.reorderPoint}).`);
+}
+async function pushAlert(type,severity,message){
+  if (S.alerts.slice(-30).some(a=>a.message===message)) return;
+  const a = { id: uid('AL'), ts: new Date().toISOString(), type, severity, message, channels:'local', status:'LOCAL' };
+  S.alerts.push(a); await dbPut('alerts', a);
+  if ($('#view').dataset.route==='alerts') render();
+}
+
+/* ---------------- demo seed ---------------- */
+async function seedIfEmpty(){
+  if ((await dbAll('users')).length) return;
+  const pin = await sha256('1234');
+  const users = [
+    {id:'U1', name:'Ray Engracia', email:'admin@nexarch.ph', phone:'+639170000001', role:'admin', pinHash:pin, active:'true'},
+    {id:'U2', name:'Maria Santos, RPh', email:'pharmacy@nexarch.ph', phone:'+639170000002', role:'custodian', pinHash:pin, active:'true'},
+    {id:'U3', name:'Jun Dela Cruz', email:'staff@nexarch.ph', phone:'+639170000003', role:'staff', pinHash:pin, active:'true'}
+  ];
+  const sup = [
+    {id:'SUP-1', name:'MedSupply PH Corp', contactPerson:'A. Reyes', email:'sales@medsupplyph.com', phone:'+63281234567', leadTimeDays:7, active:'true'},
+    {id:'SUP-2', name:'Iligan Pharma Distributors', contactPerson:'L. Tan', email:'orders@iliganpharma.ph', phone:'+63632212345', leadTimeDays:3, active:'true'},
+    {id:'SUP-3', name:'Global Surgical Traders', contactPerson:'K. Lim', email:'kl@gstraders.com', phone:'+63277654321', leadTimeDays:14, active:'true'}
+  ];
+  const items = [
+    {sku:'MS-0001', barcode:'4800011112221', rfid:'E280-1160-6000-0201', name:'Sterile Gauze Pads 4x4 (100s)', category:'Consumables', unit:'box', minQty:20, maxQty:200, reorderPoint:40, reorderQty:100, unitCost:185, supplierId:'SUP-1', location:'MAIN STORE', controlled:'false', active:'true'},
+    {sku:'MS-0002', barcode:'4800011112238', rfid:'E280-1160-6000-0202', name:'Disposable Syringe 5ml (100s)', category:'Consumables', unit:'box', minQty:15, maxQty:150, reorderPoint:30, reorderQty:80, unitCost:320, supplierId:'SUP-1', location:'MAIN STORE', controlled:'false', active:'true'},
+    {sku:'MS-0003', barcode:'4800011112245', rfid:'E280-1160-6000-0203', name:'Nitrile Exam Gloves M (100s)', category:'PPE', unit:'box', minQty:30, maxQty:300, reorderPoint:60, reorderQty:150, unitCost:245, supplierId:'SUP-3', location:'MAIN STORE', controlled:'false', active:'true'},
+    {sku:'MS-0004', barcode:'4800011112252', rfid:'', name:'IV Infusion Set (Macro)', category:'IV & Infusion', unit:'pc', minQty:50, maxQty:500, reorderPoint:100, reorderQty:250, unitCost:38, supplierId:'SUP-1', location:'MAIN STORE', controlled:'false', active:'true'},
+    {sku:'MS-0005', barcode:'4800011112269', rfid:'', name:'PNSS 1L IV Solution', category:'IV & Infusion', unit:'bottle', minQty:60, maxQty:600, reorderPoint:120, reorderQty:300, unitCost:52, supplierId:'SUP-2', location:'MAIN STORE', controlled:'false', active:'true'},
+    {sku:'MD-0101', barcode:'4800022223331', rfid:'', name:'Paracetamol 500mg Tab (100s)', category:'Medicines', unit:'box', minQty:25, maxQty:250, reorderPoint:50, reorderQty:120, unitCost:95, supplierId:'SUP-2', location:'PHARMACY', controlled:'false', active:'true'},
+    {sku:'MD-0102', barcode:'4800022223348', rfid:'', name:'Amoxicillin 500mg Cap (100s)', category:'Medicines', unit:'box', minQty:20, maxQty:200, reorderPoint:40, reorderQty:100, unitCost:260, supplierId:'SUP-2', location:'PHARMACY', controlled:'false', active:'true'},
+    {sku:'MD-0110', barcode:'4800022223401', rfid:'E280-1160-6000-0210', name:'Tramadol 50mg Amp', category:'Medicines', unit:'amp', minQty:30, maxQty:200, reorderPoint:60, reorderQty:120, unitCost:28, supplierId:'SUP-2', location:'PHARMACY', controlled:'true', active:'true'},
+    {sku:'SG-0201', barcode:'4800033334441', rfid:'E280-1160-6000-0220', name:'Surgical Blade #10 (100s)', category:'Surgical', unit:'box', minQty:10, maxQty:80, reorderPoint:20, reorderQty:40, unitCost:410, supplierId:'SUP-3', location:'OR', controlled:'false', active:'true'},
+    {sku:'DG-0301', barcode:'4800044445551', rfid:'', name:'Blood Glucose Strips (50s)', category:'Diagnostics', unit:'box', minQty:12, maxQty:100, reorderPoint:24, reorderQty:50, unitCost:520, supplierId:'SUP-1', location:'MAIN STORE', controlled:'false', active:'true'},
+    {sku:'PP-0401', barcode:'4800055556661', rfid:'', name:'N95 Respirator Mask (20s)', category:'PPE', unit:'box', minQty:15, maxQty:150, reorderPoint:30, reorderQty:60, unitCost:680, supplierId:'SUP-3', location:'MAIN STORE', controlled:'false', active:'true'},
+    {sku:'IN-0501', barcode:'4800066667771', rfid:'E280-1160-6000-0230', name:'Digital Thermometer', category:'Instruments', unit:'pc', minQty:8, maxQty:60, reorderPoint:15, reorderQty:30, unitCost:145, supplierId:'SUP-1', location:'MAIN STORE', controlled:'false', active:'true'}
+  ];
+  const addM = (d)=> new Date(Date.now()+d*86400000).toISOString().slice(0,10);
+  const lots = [
+    {lotId:'LOT-1', sku:'MS-0001', lotNo:'GZ2405A', expiry:addM(420), qty:86, location:'MAIN STORE'},
+    {lotId:'LOT-2', sku:'MS-0002', lotNo:'SY2409B', expiry:addM(560), qty:22, location:'MAIN STORE'},
+    {lotId:'LOT-3', sku:'MS-0003', lotNo:'GL2501C', expiry:addM(730), qty:140, location:'MAIN STORE'},
+    {lotId:'LOT-4', sku:'MS-0004', lotNo:'IV2412A', expiry:addM(300), qty:210, location:'MAIN STORE'},
+    {lotId:'LOT-5', sku:'MS-0005', lotNo:'NS2503A', expiry:addM(75), qty:180, location:'MAIN STORE'},
+    {lotId:'LOT-6', sku:'MS-0005', lotNo:'NS2506B', expiry:addM(210), qty:120, location:'MAIN STORE'},
+    {lotId:'LOT-7', sku:'MD-0101', lotNo:'PC2411A', expiry:addM(25), qty:34, location:'PHARMACY'},
+    {lotId:'LOT-8', sku:'MD-0101', lotNo:'PC2504B', expiry:addM(400), qty:60, location:'PHARMACY'},
+    {lotId:'LOT-9', sku:'MD-0102', lotNo:'AX2410A', expiry:addM(-12), qty:8, location:'PHARMACY'},
+    {lotId:'LOT-10', sku:'MD-0102', lotNo:'AX2505C', expiry:addM(380), qty:44, location:'PHARMACY'},
+    {lotId:'LOT-11', sku:'MD-0110', lotNo:'TR2502A', expiry:addM(180), qty:96, location:'PHARMACY'},
+    {lotId:'LOT-12', sku:'SG-0201', lotNo:'BL2408A', expiry:addM(900), qty:14, location:'OR'},
+    {lotId:'LOT-13', sku:'DG-0301', lotNo:'GS2503A', expiry:addM(140), qty:18, location:'MAIN STORE'},
+    {lotId:'LOT-14', sku:'PP-0401', lotNo:'N92501A', expiry:addM(1000), qty:52, location:'MAIN STORE'},
+    {lotId:'LOT-15', sku:'IN-0501', lotNo:'-', expiry:'', qty:26, location:'MAIN STORE'}
+  ].map(l=>({...l, receivedAt:new Date().toISOString(), status: Number(l.qty)>0?'ACTIVE':'DEPLETED'}));
+  // 6 months of movement history for BI
+  const movements = []; const depts = DEFAULT_CFG.departments;
+  for (let m=5;m>=0;m--){
+    const perMonth = 14 + Math.floor(Math.random()*10);
+    for (let k=0;k<perMonth;k++){
+      const it = items[Math.floor(Math.random()*items.length)];
+      const d = new Date(); d.setMonth(d.getMonth()-m); d.setDate(1+Math.floor(Math.random()*26));
+      movements.push({ id:uid('MV')+m+k, ts:d.toISOString(), type: Math.random()<0.3?'RECEIVE':'ISSUE',
+        sku:it.sku, lotNo:'HIST', qty: 1+Math.floor(Math.random()*12), fromLoc: it.location, toLoc:'',
+        dept: depts[Math.floor(Math.random()*depts.length)], userId:'U3', ref:'', notes:'' });
+    }
+  }
+  await dbBulk('users',users); await dbBulk('suppliers',sup);
+  await dbBulk('items', items.map(i=>({ ...i, sellPrice: Math.ceil(Number(i.unitCost)*1.3) })));
+  await dbBulk('lots',lots); await dbBulk('movements',movements);
+  await dbPut('integrations',{ id:'IG-1', name:'Hospital HIS (example)', type:'webhook', url:'https://example.com/his/webhook', headersJson:'{"X-Api-Key":"changeme"}', events:'movement,alert', active:'false' });
+}
+
+/* ---------------- auth ---------------- */
+async function initLogin(){
+  const sel = $('#loginUser');
+  sel.innerHTML = S.users.filter(u=>u.active!=='false').map(u=>`<option value="${esc(u.id)}">${esc(u.name)} · ${esc(u.role)}</option>`).join('');
+  $('#demoNote').classList.toggle('hide', !!CFG.apiUrl);
+}
+$('#loginBtn').onclick = doLogin;
+$('#loginPin').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+async function doLogin(){
+  const u = S.users.find(x=>x.id===$('#loginUser').value);
+  if (!u) return toast('Select a user');
+  const h = await sha256($('#loginPin').value);
+  if (h !== u.pinHash) return toast('Incorrect PIN');
+  S.user = u; sessionStorage.setItem('nexmed.uid', u.id);
+  $('#login').style.display='none'; $('#app').style.display='block';
+  $('#userChip').textContent = `${u.name} · ${u.role.toUpperCase()}`;
+  nav('dashboard');
+}
+$('#logoutBtn').onclick = ()=>{ sessionStorage.removeItem('nexmed.uid'); location.reload(); };
+const can = perm => {
+  const r = S.user?.role;
+  const P = { admin:['*'], custodian:['inventory','receive','issue','orders','count','alerts','suppliers'], staff:['receive','issue','count'], viewer:[] };
+  return r==='admin' || (P[r]||[]).includes(perm);
+};
+
+/* ---------------- navigation ---------------- */
+const ROUTES = [
+  {id:'dashboard', label:'Dashboard', sec:'Overview', icon:'M3 13h8V3H3v10zm10 8h8V11h-8v10zM3 21h8v-6H3v6zm10-18v6h8V3h-8z'},
+  {id:'inventory', label:'Inventory', sec:'Operations', icon:'M20 7l-8-4-8 4v10l8 4 8-4V7zM12 3v18M4 7l8 4 8-4'},
+  {id:'receive', label:'Receive', sec:'Operations', icon:'M12 3v12m0 0l-4-4m4 4l4-4M4 21h16'},
+  {id:'issue', label:'Issue / Dispense', sec:'Operations', icon:'M12 21V9m0 0l-4 4m4-4l4 4M4 3h16'},
+  {id:'pos', label:'POS · Sales', sec:'Operations', icon:'M3 4h18v4H3zM5 8v10a2 2 0 002 2h10a2 2 0 002-2V8M9 12h6'},
+  {id:'count', label:'Stock Count', sec:'Operations', icon:'M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11'},
+  {id:'orders', label:'Purchase Orders', sec:'Supply Chain', icon:'M6 2l1 5h10l1-5M4 7h16l-1.5 12a2 2 0 01-2 2h-9a2 2 0 01-2-2L4 7z'},
+  {id:'suppliers', label:'Suppliers', sec:'Supply Chain', icon:'M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6'},
+  {id:'nexa', label:'NEXA Ops AI', sec:'Intelligence', icon:'M12 2a4 4 0 014 4c0 1.5-.8 2.8-2 3.5V11h3a3 3 0 013 3v1h1a1 1 0 011 1v3a1 1 0 01-1 1h-1v1a2 2 0 01-2 2H6a2 2 0 01-2-2v-1H3a1 1 0 01-1-1v-3a1 1 0 011-1h1v-1a3 3 0 013-3h3V9.5A4 4 0 018 6a4 4 0 014-4zM9 15.5h.01M15 15.5h.01'},
+  {id:'alerts', label:'Alerts', sec:'Intelligence', icon:'M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0'},
+  {id:'bi', label:'BI & Reports', sec:'Intelligence', icon:'M3 3v18h18M7 16v-5m5 5V8m5 8v-3'},
+  {id:'integrations', label:'Integrations', sec:'System', icon:'M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.7 1.7M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.7-1.7'},
+  {id:'settings', label:'Settings', sec:'System', icon:'M12 15a3 3 0 100-6 3 3 0 000 6zm7.4-3a7.4 7.4 0 00-.1-1l2-1.6-2-3.4-2.4 1a7.4 7.4 0 00-1.7-1L14.8 3h-4l-.4 2.5a7.4 7.4 0 00-1.7 1l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 000 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 001.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 001.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.6.1-1z'}
+];
+const ICON = (d,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+function buildNav(){
+  let sec=''; $('#side').innerHTML = ROUTES.map(r=>{
+    let h=''; if (r.sec!==sec){ sec=r.sec; h=`<div class="nav-sec">${sec}</div>`; }
+    return h+`<button class="nav-item" data-r="${r.id}">${ICON(r.icon)}${r.label}</button>`; }).join('');
+  const mob = ['dashboard','pos','inventory','receive','issue','nexa'];
+  $('#bottom').innerHTML = ROUTES.filter(r=>mob.includes(r.id)).map(r=>`<button data-r="${r.id}">${ICON(r.icon,20)}${r.label.split(' ')[0]}</button>`).join('');
+  $$('#side .nav-item, #bottom button').forEach(b=> b.onclick = ()=> nav(b.dataset.r));
+}
+function nav(route){ $('#view').dataset.route = route;
+  $$('#side .nav-item, #bottom button').forEach(b=>b.classList.toggle('on', b.dataset.r===route));
+  render(); window.scrollTo(0,0);
+}
+function render(){ const r = $('#view').dataset.route || 'dashboard'; (VIEWS[r]||VIEWS.dashboard)(); }
+
+/* ---------------- modal ---------------- */
+function modal(html){ $('#modal').innerHTML = html; $('#modalWrap').classList.add('open'); }
+function closeModal(){ $('#modalWrap').classList.remove('open'); }
+$('#modalWrap').addEventListener('click', e=>{ if(e.target.id==='modalWrap') closeModal(); });
+
+/* ============================================================
+ * SCANNING — keyboard wedge, camera, RFID
+ * ============================================================ */
+/* Keyboard-wedge capture: handheld scanners & RFID readers type fast + Enter */
+let wedgeBuf='', wedgeT=0;
+document.addEventListener('keydown', e=>{
+  if ($('#modalWrap').classList.contains('open')) return;
+  const tag = document.activeElement.tagName;
+  const inField = ['INPUT','SELECT','TEXTAREA'].includes(tag) && document.activeElement.id!=='scanInput';
+  const now = Date.now();
+  if (now - wedgeT > 80) wedgeBuf='';
+  wedgeT = now;
+  if (e.key==='Enter'){
+    if (wedgeBuf.length>=5 && !inField){ e.preventDefault(); handleScan(wedgeBuf); }
+    wedgeBuf=''; return;
+  }
+  if (e.key.length===1 && !inField) wedgeBuf+=e.key;
+});
+$('#scanInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ handleScan(e.target.value.trim()); e.target.value=''; } });
+$('#rfidBtn').onclick = rfidConnect;
+$('#camBtn').onclick = camOpen;
+$('#camClose').onclick = camClose;
+
+function handleScan(code){
+  if (!code) return;
+  const i = itemBy(code);
+  const lot = S.lots.find(l=>String(l.lotNo)===code && Number(l.qty)>0);
+  const item = i || (lot && S.items.find(x=>x.sku===lot.sku));
+  if ($('#view').dataset.route==='pos' && item){ navigator.vibrate?.(40); return posAdd(item.sku); }
+  if (!item) { toast('No match for “'+code+'” — add it as a new item?'); return itemForm({ barcode: code }); }
+  quickSheet(item, lot);
+}
+function quickSheet(i, lot){
+  const lots = activeLots(i.sku);
+  modal(`<h2>${esc(i.name)}</h2>
+  <div class="mono" style="color:var(--mut);font-size:12.5px">${esc(i.sku)} · ${esc(i.barcode||'no barcode')} ${i.rfid?'· RFID '+esc(i.rfid):''}</div>
+  <div style="margin:12px 0;display:flex;gap:14px;align-items:center">
+    <div class="kpi" style="flex:1;padding:10px 14px"><div class="n">${fmtN(onHand(i.sku))}</div><div class="l">${esc(i.unit)} on hand</div></div>
+    <div style="flex:1">${stockChip(i)}<div style="font-size:12px;color:var(--mut);margin-top:6px">ROP ${fmtN(i.reorderPoint)} · Max ${fmtN(i.maxQty)}</div></div>
+  </div>
+  <div style="margin-bottom:6px;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.06em">LOTS — FEFO ORDER</div>
+  ${lots.map(l=>lotChip(l)).join('') || '<span class="chip mut">no active lots</span>'}
+  <div class="modal-actions" style="justify-content:stretch;flex-wrap:wrap">
+    ${can('receive')?`<button class="btn" style="flex:1" onclick="closeModal();nav('receive');setTimeout(()=>prefill('rc','${esc(i.sku)}'),50)">＋ Receive</button>`:''}
+    ${can('issue')?`<button class="btn ghost" style="flex:1" onclick="closeModal();nav('issue');setTimeout(()=>prefill('is','${esc(i.sku)}'),50)">－ Issue</button>`:''}
+    <button class="btn ghost" style="flex:1" onclick="closeModal();itemForm(S.items.find(x=>x.sku==='${esc(i.sku)}'))">Edit</button>
+  </div>`);
+}
+const lotColor = e => { const d=daysTo(e); return !e?'#9AAAB5': d<0?'var(--red)': d<=CFG.expiryCritDays?'var(--red)': d<=CFG.expiryWarnDays?'var(--amber)':'var(--green)'; };
+const lotChip = l => `<span class="lot-chip"><i style="background:${lotColor(l.expiry)}"></i>${esc(l.lotNo)} · ${fmtN(l.qty)} · ${esc(l.expiry||'–')} · ${esc(l.location)}</span>`;
+
+/* camera scanning: BarcodeDetector → ZXing fallback */
+let camStream=null, camLoop=null, zxReader=null;
+async function camOpen(){
+  $('#camWrap').classList.add('open');
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } });
+    $('#camVideo').srcObject = camStream;
+    if ('BarcodeDetector' in window){
+      const det = new BarcodeDetector({ formats:['ean_13','ean_8','code_128','code_39','qr_code','data_matrix','upc_a','upc_e','itf'] });
+      camLoop = setInterval(async ()=>{
+        try { const codes = await det.detect($('#camVideo'));
+          if (codes.length){ camHit(codes[0].rawValue); } } catch(_){}
+      }, 350);
+    } else {
+      if (!window.ZXing){ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/zxing-library/0.21.3/umd/index.min.js'); }
+      zxReader = new ZXing.BrowserMultiFormatReader();
+      zxReader.decodeFromVideoElement($('#camVideo'), (res)=>{ if(res) camHit(res.getText()); });
+    }
+  } catch(e){ toast('Camera unavailable: '+e.message); camClose(); }
+}
+function camHit(code){ navigator.vibrate?.(80); camClose(); handleScan(code); }
+function camClose(){
+  $('#camWrap').classList.remove('open');
+  clearInterval(camLoop); camLoop=null;
+  try{ zxReader?.reset(); }catch(_){}
+  camStream?.getTracks().forEach(t=>t.stop()); camStream=null;
+}
+const loadScript = src => new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+
+/* RFID: Web Serial for USB/serial readers; HID readers already work as wedge */
+let rfidPort=null;
+async function rfidConnect(){
+  if (!('serial' in navigator)) return toast('This browser has no Web Serial. HID RFID readers work automatically (keyboard wedge). Use Chrome/Edge desktop for serial readers.');
+  try {
+    rfidPort = await navigator.serial.requestPort();
+    await rfidPort.open({ baudRate: 9600 });
+    toast('RFID reader connected — listening for tags');
+    const dec = new TextDecoderStream(); rfidPort.readable.pipeTo(dec.writable);
+    const reader = dec.readable.getReader(); let buf='';
+    (async ()=>{ while(true){ const {value,done} = await reader.read(); if (done) break;
+      buf += value; let nl;
+      while ((nl = buf.search(/[\r\n]/)) >= 0){ const tag = buf.slice(0,nl).trim(); buf = buf.slice(nl+1);
+        if (tag.length>=6) handleScan(tag); } } })();
+  } catch(e){ toast('RFID: '+e.message); }
+}
+
+/* ============================================================
+ * VIEWS
+ * ============================================================ */
+window.prefill = (kind, sku)=>{ const el = $('#'+kind+'Sku'); if (el){ el.value=sku; el.dispatchEvent(new Event('change')); } };
+const VIEWS = {};
+
+/* ---------- dashboard ---------- */
+VIEWS.dashboard = () => {
+  const totalSku = S.items.filter(i=>i.active!=='false').length;
+  const low = S.items.filter(i=> onHand(i.sku)>0 && Number(i.reorderPoint)>0 && onHand(i.sku)<=Number(i.reorderPoint)).length;
+  const out = S.items.filter(i=> i.active!=='false' && onHand(i.sku)<=0).length;
+  const expSoon = S.lots.filter(l=> Number(l.qty)>0 && l.expiry && daysTo(l.expiry)>=0 && daysTo(l.expiry)<=CFG.expiryWarnDays).length;
+  const expired = S.lots.filter(l=> Number(l.qty)>0 && l.expiry && daysTo(l.expiry)<0);
+  const worst = S.lots.filter(l=>Number(l.qty)>0 && l.expiry).sort((a,b)=>daysTo(a.expiry)-daysTo(b.expiry)).slice(0,6);
+  $('#view').innerHTML = `
+  <h1 class="page">Dashboard</h1><div class="page-sub">${esc(CFG.orgName)} · ${today()} · ${CFG.apiUrl?'Cloud-synced (CYRABELL LITE)':'Local mode'}</div>
+  <div class="grid g4">
+    <div class="kpi ok"><div class="n">${fmtN(totalSku)}</div><div class="l">Active items</div></div>
+    <div class="kpi"><div class="n">${fmtC(stockValue())}</div><div class="l">Stock value</div></div>
+    <div class="kpi warn"><div class="n">${fmtN(low)}</div><div class="l">Below reorder point</div></div>
+    <div class="kpi bad"><div class="n">${fmtN(out)}</div><div class="l">Stock-outs</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Consumption — last 6 months</h3>${chartTrend()}</div>
+    <div class="card"><h3>Stock value by category</h3>${chartDonut()}</div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Expiry watch · ${fmtN(expSoon)} lot(s) inside ${CFG.expiryWarnDays}-day window ${expired.length?`· <span class="chip bad">${expired.length} expired</span>`:''}</h3>
+      ${worst.map(l=>{ const i=S.items.find(x=>x.sku===l.sku)||{name:l.sku,unit:''};
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)">
+          <div><b>${esc(i.name)}</b><div class="mono" style="font-size:11.5px;color:var(--mut)">${esc(l.lotNo)} · ${fmtN(l.qty)} ${esc(i.unit)} · ${esc(l.location)}</div></div>
+          ${expChip(l.expiry)}</div>`; }).join('') || '<div class="empty">No lots with expiry dates yet.</div>'}
+    </div>
+    <div class="card"><h3>Top movers — 30 days</h3>${chartTop()}</div>
+  </div>`;
+};
+
+/* ---------- BI charts (hand-rolled SVG) ---------- */
+const PAL = ['#0E7C7B','#1FB6D5','#DE9B2D','#CC4B4B','#2E9E6B','#6B7F8F','#31485C'];
+function monthKey(d){ const x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'); }
+function chartTrend(){
+  const months=[]; for(let m=5;m>=0;m--){ const d=new Date(); d.setMonth(d.getMonth()-m); months.push(monthKey(d)); }
+  const iss = months.map(mk => S.movements.filter(x=>x.type==='ISSUE' && monthKey(x.ts)===mk).reduce((a,x)=>a+Number(x.qty),0));
+  const rec = months.map(mk => S.movements.filter(x=>x.type==='RECEIVE' && monthKey(x.ts)===mk).reduce((a,x)=>a+Number(x.qty),0));
+  const max = Math.max(...iss,...rec,1), W=460,H=180,P=28, bw=(W-2*P)/months.length;
+  let bars='';
+  months.forEach((mk,i)=>{ const x=P+i*bw;
+    bars+=`<rect x="${x+bw*0.14}" y="${H-P-(iss[i]/max)*(H-2*P)}" width="${bw*0.3}" height="${(iss[i]/max)*(H-2*P)}" rx="3" fill="#0E7C7B"/>`;
+    bars+=`<rect x="${x+bw*0.5}" y="${H-P-(rec[i]/max)*(H-2*P)}" width="${bw*0.3}" height="${(rec[i]/max)*(H-2*P)}" rx="3" fill="#1FB6D5"/>`;
+    bars+=`<text x="${x+bw/2}" y="${H-9}" font-size="9.5" text-anchor="middle" fill="#6B7F8F">${mk.slice(5)}</text>`; });
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">
+    <line x1="${P}" y1="${H-P}" x2="${W-P+14}" y2="${H-P}" stroke="#DCE5E3"/>${bars}</svg>
+    <div class="legend"><span><i style="background:#0E7C7B"></i>Issued</span><span><i style="background:#1FB6D5"></i>Received</span></div>`;
+}
+function chartDonut(){
+  const by={}; S.items.forEach(i=>{ const v=onHand(i.sku)*Number(i.unitCost||0); if(v>0) by[i.category]=(by[i.category]||0)+v; });
+  const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]); const tot=cats.reduce((a,c)=>a+c[1],0)||1;
+  let a0=-Math.PI/2, segs='';
+  cats.forEach(([c,v],i)=>{ const a1=a0+2*Math.PI*v/tot;
+    const x0=90+62*Math.cos(a0), y0=90+62*Math.sin(a0), x1=90+62*Math.cos(a1), y1=90+62*Math.sin(a1);
+    const big=(a1-a0)>Math.PI?1:0;
+    segs+=`<path d="M${x0} ${y0} A62 62 0 ${big} 1 ${x1} ${y1}" fill="none" stroke="${PAL[i%PAL.length]}" stroke-width="22"/>`; a0=a1; });
+  return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+    <svg width="180" height="180" viewBox="0 0 180 180">${segs}
+      <text x="90" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#10202F">${fmtC(tot).slice(0,10)}</text>
+      <text x="90" y="103" text-anchor="middle" font-size="9.5" fill="#6B7F8F">TOTAL VALUE</text></svg>
+    <div class="legend" style="flex-direction:column;gap:6px">${cats.map(([c,v],i)=>`<span><i style="background:${PAL[i%PAL.length]}"></i>${esc(c)} · ${Math.round(v/tot*100)}%</span>`).join('')}</div></div>`;
+}
+function chartTop(){
+  const cut=Date.now()-30*86400000, by={};
+  S.movements.filter(m=>m.type==='ISSUE' && new Date(m.ts)>cut).forEach(m=>by[m.sku]=(by[m.sku]||0)+Number(m.qty));
+  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,6); const max=top[0]?.[1]||1;
+  if(!top.length) return '<div class="empty">No issues recorded in the last 30 days.</div>';
+  return top.map(([sku,q],i)=>{ const it=S.items.find(x=>x.sku===sku)||{name:sku};
+    return `<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px"><b>${esc(it.name)}</b><span class="mono">${fmtN(q)}</span></div>
+    <div style="height:9px;background:var(--paper);border-radius:6px;margin-top:4px"><div style="width:${q/max*100}%;height:100%;border-radius:6px;background:${PAL[i%PAL.length]}"></div></div></div>`; }).join('');
+}
+
+/* ---------- inventory ---------- */
+VIEWS.inventory = () => {
+  const q = (VIEWS._invQ||'').toLowerCase();
+  const rows = S.items.filter(i=> !q || (i.name+i.sku+i.barcode+i.category).toLowerCase().includes(q));
+  $('#view').innerHTML = `
+  <h1 class="page">Inventory</h1><div class="page-sub">${fmtN(rows.length)} items · lot-tracked · FEFO ${CFG.fefoEnforce?'enforced':'advisory'}</div>
+  <div class="toolbar">
+    <input type="search" placeholder="Search name, SKU, barcode…" value="${esc(VIEWS._invQ||'')}" oninput="VIEWS._invQ=this.value;VIEWS.inventory()">
+    <span class="spacer"></span>
+    <button class="btn ghost sm" onclick="exportXlsx()">⬇ Excel</button>
+    <button class="btn ghost sm" onclick="importXlsx()">⬆ Import</button>
+    ${can('inventory')?`<button class="btn sm" onclick="itemForm()">＋ New item</button>`:''}
+  </div>
+  <div class="card" style="padding:6px 12px"><div class="table-wrap"><table>
+    <tr><th>Item</th><th>Category</th><th>On hand</th><th>Status</th><th>Lots (FEFO)</th><th>Value</th></tr>
+    ${rows.map(i=>`<tr class="tr-click" onclick="quickSheet(S.items.find(x=>x.sku==='${esc(i.sku)}'))">
+      <td><b>${esc(i.name)}</b> ${i.controlled==='true'?'<span class="chip bad">controlled</span>':''}<div class="mono" style="font-size:11px;color:var(--mut)">${esc(i.sku)} · ${esc(i.barcode||'—')}</div></td>
+      <td>${esc(i.category)}</td>
+      <td class="mono"><b>${fmtN(onHand(i.sku))}</b> ${esc(i.unit)}</td>
+      <td>${stockChip(i)}</td>
+      <td>${activeLots(i.sku).slice(0,2).map(lotChip).join('')||'<span class="chip mut">none</span>'}</td>
+      <td class="mono">${fmtC(onHand(i.sku)*Number(i.unitCost||0))}</td></tr>`).join('')}
+  </table></div></div>`;
+};
+window.itemForm = (i={}) => {
+  modal(`<h2>${i.sku?'Edit item':'New item'}</h2>
+  <div class="grid g2">
+    <div><label>SKU</label><input id="fSku" value="${esc(i.sku||'')}" ${i.sku?'readonly':''} class="mono"></div>
+    <div><label>Barcode</label><input id="fBar" value="${esc(i.barcode||'')}" class="mono"></div>
+  </div>
+  <label>RFID tag (EPC)</label><input id="fRfid" value="${esc(i.rfid||'')}" class="mono">
+  <label>Name</label><input id="fName" value="${esc(i.name||'')}">
+  <div class="grid g2">
+    <div><label>Category</label><select id="fCat">${CFG.categories.map(c=>`<option ${c===i.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+    <div><label>Unit</label><input id="fUnit" value="${esc(i.unit||'pc')}"></div>
+    <div><label>Reorder point</label><input id="fRop" type="number" value="${i.reorderPoint||0}"></div>
+    <div><label>Reorder qty</label><input id="fRoq" type="number" value="${i.reorderQty||0}"></div>
+    <div><label>Min</label><input id="fMin" type="number" value="${i.minQty||0}"></div>
+    <div><label>Max</label><input id="fMax" type="number" value="${i.maxQty||0}"></div>
+    <div><label>Unit cost</label><input id="fCost" type="number" step="0.01" value="${i.unitCost||0}"></div>
+    <div><label>Selling price</label><input id="fPrice" type="number" step="0.01" value="${i.sellPrice||''}" placeholder="blank = cost + 25%"></div>
+    <div><label>Supplier</label><select id="fSup">${S.suppliers.map(s=>`<option value="${esc(s.id)}" ${s.id===i.supplierId?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+    <div><label>Default location</label><select id="fLoc">${CFG.locations.map(l=>`<option ${l===i.location?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
+    <div><label>Controlled substance</label><select id="fCtl"><option value="false" ${i.controlled!=='true'?'selected':''}>No</option><option value="true" ${i.controlled==='true'?'selected':''}>Yes — audit-logged</option></select></div>
+  </div>
+  <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveItem()">Save item</button></div>`);
+};
+window.saveItem = async () => {
+  const o = { sku:$('#fSku').value.trim()||uid('MS'), barcode:$('#fBar').value.trim(), rfid:$('#fRfid').value.trim(),
+    name:$('#fName').value.trim(), category:$('#fCat').value, unit:$('#fUnit').value.trim(),
+    minQty:+$('#fMin').value, maxQty:+$('#fMax').value, reorderPoint:+$('#fRop').value, reorderQty:+$('#fRoq').value,
+    unitCost:+$('#fCost').value, sellPrice: $('#fPrice').value===''?'':+$('#fPrice').value, supplierId:$('#fSup').value, location:$('#fLoc').value,
+    controlled:$('#fCtl').value, active:'true', updatedAt:new Date().toISOString() };
+  if (!o.name) return toast('Name is required');
+  const ix = S.items.findIndex(x=>x.sku===o.sku); ix>=0 ? S.items[ix]=o : S.items.push(o);
+  await dbPut('items', o); queue('upsertItem', o); closeModal(); toast('Item saved'); render();
+};
+
+/* ---------- receive ---------- */
+VIEWS.receive = () => opForm('rc','Receive stock','RECEIVE',`Goods receipt — creates or tops up a lot, updates stock, fires reorder checks and connected-system webhooks.`);
+VIEWS.issue = () => opForm('is','Issue / Dispense','ISSUE',`Dispense to a department. FEFO: the earliest-expiry lot is pre-selected.`);
+function opForm(k, title, type, sub){
+  $('#view').innerHTML = `
+  <h1 class="page">${title}</h1><div class="page-sub">${sub}</div>
+  <div class="card" style="max-width:620px">
+    <label>Item — scan or select</label>
+    <select id="${k}Sku"><option value="">— select item —</option>${S.items.filter(i=>i.active!=='false').map(i=>`<option value="${esc(i.sku)}">${esc(i.name)} (${esc(i.sku)}) · ${fmtN(onHand(i.sku))} ${esc(i.unit)}</option>`).join('')}</select>
+    <div id="${k}Lots" style="margin:8px 0 2px"></div>
+    <div class="grid g2">
+      <div><label>Lot number</label><input id="${k}Lot" class="mono" placeholder="${type==='RECEIVE'?'e.g. GZ2607A':'auto from FEFO'}"></div>
+      ${type==='RECEIVE'?`<div><label>Expiry date</label><input id="${k}Exp" type="date" min="${today()}"></div>`:`<div><label>Department</label><select id="${k}Dept">${CFG.departments.map(d=>`<option>${esc(d)}</option>`).join('')}</select></div>`}
+      <div><label>Quantity</label><input id="${k}Qty" type="number" min="1" value="1"></div>
+      <div><label>${type==='RECEIVE'?'To location':'From location'}</label><select id="${k}Loc">${CFG.locations.map(l=>`<option>${esc(l)}</option>`).join('')}</select></div>
+    </div>
+    <label>Reference (PO / requisition / charge slip)</label><input id="${k}Ref" placeholder="optional">
+    <label>Notes</label><input id="${k}Notes" placeholder="optional">
+    <button class="btn full" onclick="submitOp('${k}','${type}')">${type==='RECEIVE'?'Post receipt':'Post issuance'}</button>
+  </div>`;
+  $('#'+k+'Sku').addEventListener('change', e=>{
+    const lots = activeLots(e.target.value);
+    $('#'+k+'Lots').innerHTML = lots.map(lotChip).join('');
+    if (type==='ISSUE' && lots[0]) $('#'+k+'Lot').value = lots[0].lotNo;
+  });
+}
+window.submitOp = async (k, type) => {
+  const sku = $('#'+k+'Sku').value; if (!sku) return toast('Select an item');
+  const qty = +$('#'+k+'Qty').value; if (!(qty>0)) return toast('Quantity must be positive');
+  const lotNo = $('#'+k+'Lot').value.trim() || '-';
+  if (type==='ISSUE'){
+    const lot = S.lots.find(l=>l.sku===sku && String(l.lotNo)===lotNo);
+    if (!lot || Number(lot.qty) < qty) return toast('Insufficient quantity in lot '+lotNo);
+    if (CFG.fefoEnforce){ const fefo = activeLots(sku)[0];
+      if (fefo && fefo.lotNo!==lotNo && daysTo(fefo.expiry) < daysTo(lot.expiry)) return toast('FEFO: issue lot '+fefo.lotNo+' first (expires '+fefo.expiry+')');
+    }
+  }
+  const i = itemBy(sku);
+  if (i?.controlled==='true' && !confirm('Controlled item — this transaction is audit-logged under '+S.user.name+'. Continue?')) return;
+  await postMovement({ type, sku, lotNo, qty, expiry: $('#'+k+'Exp')?.value||'',
+    fromLoc: type==='ISSUE'?$('#'+k+'Loc').value:'', toLoc: type==='RECEIVE'?$('#'+k+'Loc').value:'',
+    dept: $('#'+k+'Dept')?.value||'', ref: $('#'+k+'Ref').value, notes: $('#'+k+'Notes').value });
+  toast(type==='RECEIVE'?'Receipt posted':'Issuance posted'); render();
+};
+
+/* ---------- POS · point of sale ---------- */
+const priceOf = i => Number(i.sellPrice) > 0 ? Number(i.sellPrice) : Math.ceil(Number(i.unitCost||0)*1.25);
+let CART = [];
+VIEWS.pos = () => {
+  const q = (VIEWS._posQ||'').toLowerCase();
+  const prods = S.items.filter(i=> i.active!=='false' && onHand(i.sku)>0 && (!q || (i.name+i.sku+i.barcode).toLowerCase().includes(q)));
+  const t = posTotals();
+  const todays = S.sales.filter(s=>String(s.ts).slice(0,10)===today());
+  const todayRev = todays.reduce((a,s)=>a+Number(s.total||0),0);
+  $('#view').innerHTML = `
+  <h1 class="page">Point of Sale</h1>
+  <div class="page-sub" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Scan to add to cart — the scan dock and handheld scanners feed straight into the sale. Today: <b>${fmtN(todays.length)}</b> transactions · <b>${fmtC(todayRev)}</b>
+  ${can('orders')||S.user.role==='admin'?`<button class="btn sm ghost" onclick="zRead()">Z-Reading · close day</button>`:''}</div>
+  <div class="grid" style="grid-template-columns:1fr 380px" id="posGrid">
+    <div>
+      <input type="search" placeholder="Search or scan product…" value="${esc(VIEWS._posQ||'')}" oninput="VIEWS._posQ=this.value;VIEWS.pos()" style="margin-bottom:12px">
+      <div class="grid g3" id="posProds">
+        ${prods.slice(0,24).map(i=>`<button class="card" style="text-align:left;padding:12px;margin:0;cursor:pointer" onclick="posAdd('${esc(i.sku)}')">
+          <div style="font-weight:600;font-size:13px;line-height:1.3">${esc(i.name)}</div>
+          <div class="mono" style="font-size:11px;color:var(--mut);margin:3px 0">${esc(i.sku)} · ${fmtN(onHand(i.sku))} ${esc(i.unit)}</div>
+          <div style="font-family:var(--fd);font-weight:700;color:var(--teal-d)">${fmtC(priceOf(i))}</div></button>`).join('')
+        || '<div class="empty" style="grid-column:1/-1"><b>No products in stock</b>Receive stock first, or clear the search.</div>'}
+      </div>
+    </div>
+    <div class="card" style="position:sticky;top:70px;align-self:start;margin:0">
+      <h3>Cart · ${CART.reduce((a,c)=>a+c.qty,0)} item(s)</h3>
+      ${CART.map((c,x)=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">
+        <div style="flex:1"><div style="font-size:12.5px;font-weight:600">${esc(c.name)}</div>
+          <div class="mono" style="font-size:10.5px;color:var(--mut)">lot ${esc(c.lotNo)} · ${fmtC(c.price)}</div></div>
+        <button class="btn sm ghost" style="padding:2px 9px" onclick="posQty(${x},-1)">−</button>
+        <span class="mono" style="min-width:22px;text-align:center">${c.qty}</span>
+        <button class="btn sm ghost" style="padding:2px 9px" onclick="posQty(${x},1)">＋</button>
+        <span class="mono" style="min-width:66px;text-align:right;font-size:12.5px">${fmtC(c.qty*c.price)}</span></div>`).join('')
+      || '<div class="empty" style="padding:22px"><b>Cart is empty</b>Scan a barcode or tap a product.</div>'}
+      <div style="margin-top:12px;font-size:13px">
+        <div style="display:flex;justify-content:space-between;padding:3px 0"><span>Subtotal</span><span class="mono">${fmtC(t.subtotal)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:3px 0;color:var(--mut)"><span>${t.discLabel}</span><span class="mono">− ${fmtC(t.discount)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:3px 0;color:var(--mut)"><span>VAT ${t.vatExempt?'(exempt)':'12% incl.'}</span><span class="mono">${fmtC(t.vat)}</span></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;font-family:var(--fd);font-weight:700;font-size:18px;border-top:2px solid var(--ink)"><span>TOTAL</span><span>${fmtC(t.total)}</span></div>
+      </div>
+      <label>Discount</label>
+      <select id="posDisc" onchange="VIEWS._disc=this.value;VIEWS.pos()">
+        ${[['none','None'],['sc','Senior Citizen — VAT-exempt + 20%'],['pwd','PWD — VAT-exempt + 20%'],['custom','Custom %']].map(([v,l])=>`<option value="${v}" ${VIEWS._disc===v?'selected':''}>${l}</option>`).join('')}
+      </select>
+      ${['sc','pwd'].includes(VIEWS._disc)?`<label>${VIEWS._disc==='sc'?'SC':'PWD'} ID number</label><input id="posId" class="mono" value="${esc(VIEWS._discId||'')}" oninput="VIEWS._discId=this.value" placeholder="required on receipt">`:''}
+      ${VIEWS._disc==='custom'?`<label>Discount %</label><input id="posPct" type="number" min="0" max="100" value="${VIEWS._pct||0}" oninput="VIEWS._pct=+this.value;posRefreshTotals()">`:''}
+      <button class="btn full" ${CART.length?'':'disabled style="opacity:.5"'} onclick="posCheckout()">Charge ${fmtC(t.total)}</button>
+      ${CART.length?`<button class="btn ghost full" style="margin-top:8px" onclick="CART=[];VIEWS.pos()">Clear cart</button>`:''}
+    </div>
+  </div>
+  <style>@media(max-width:899px){#posGrid{grid-template-columns:1fr}#posGrid .card{position:static}#posProds{grid-template-columns:1fr 1fr}}</style>`;
+};
+window.posRefreshTotals = () => VIEWS.pos();
+function posTotals(){
+  const subtotal = CART.reduce((a,c)=>a+c.qty*c.price,0);
+  const d = VIEWS._disc||'none';
+  let discount=0, vat=0, total=subtotal, vatExempt=false, discLabel='Discount';
+  if (d==='sc'||d==='pwd'){ vatExempt=true; const net=subtotal/1.12; discount=subtotal-net*0.8; total=net*0.8; discLabel=(d==='sc'?'Senior Citizen':'PWD')+' 20% (VAT-exempt)'; }
+  else if (d==='custom'){ discount=subtotal*((VIEWS._pct||0)/100); total=subtotal-discount; vat=total*12/112; discLabel='Custom '+(VIEWS._pct||0)+'%'; }
+  else { vat=subtotal*12/112; }
+  return { subtotal, discount, vat, total, vatExempt, discLabel };
+}
+window.posAdd = (sku) => {
+  const i = itemBy(sku); if (!i) return;
+  const line = CART.find(c=>c.sku===sku);
+  const inCart = line ? line.qty : 0;
+  if (inCart+1 > onHand(sku)) return toast('Only '+fmtN(onHand(sku))+' '+i.unit+' in stock');
+  if (line) line.qty++;
+  else { const fefo = activeLots(sku)[0];
+    if (fefo?.expiry && daysTo(fefo.expiry)<0) return toast('FEFO lot '+fefo.lotNo+' is EXPIRED — quarantine it before selling');
+    CART.push({ sku, name:i.name, unit:i.unit, qty:1, price:priceOf(i), lotNo: fefo?fefo.lotNo:'-' }); }
+  VIEWS.pos();
+};
+window.posQty = (x,d) => {
+  const c = CART[x]; if (!c) return;
+  if (d>0 && c.qty+1 > onHand(c.sku)) return toast('Only '+fmtN(onHand(c.sku))+' in stock');
+  c.qty += d; if (c.qty<=0) CART.splice(x,1); VIEWS.pos();
+};
+window.posCheckout = () => {
+  const t = posTotals();
+  if (['sc','pwd'].includes(VIEWS._disc) && !(VIEWS._discId||'').trim()) return toast('Enter the '+(VIEWS._disc==='sc'?'SC':'PWD')+' ID number');
+  modal(`<h2>Payment — ${fmtC(t.total)}</h2>
+  <label>Method</label>
+  <select id="payM">${['Cash','GCash','Card','Charge to account'].map(m=>`<option>${m}</option>`).join('')}</select>
+  <label>Customer / patient (optional)</label><input id="payCust" placeholder="walk-in">
+  <label>Amount tendered</label><input id="payTend" type="number" step="0.01" value="${t.total.toFixed(2)}" oninput="document.getElementById('payChg').textContent=(Math.max(0,this.value-${t.total})).toFixed(2)">
+  <div style="display:flex;justify-content:space-between;font-family:var(--fd);font-weight:700;font-size:17px;margin-top:12px"><span>CHANGE</span><span>${CFG.currency}<span id="payChg">0.00</span></span></div>
+  <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Back</button>
+  <button class="btn" onclick="posComplete()">Complete sale</button></div>`);
+};
+window.posComplete = async () => {
+  const t = posTotals(), tend = +$('#payTend').value;
+  if ($('#payM').value==='Cash' && tend < t.total - 0.005) return toast('Tendered amount is short');
+  const sale = { saleId: uid('SL'), ts: new Date().toISOString(),
+    itemsJson: JSON.stringify(CART), subtotal:+t.subtotal.toFixed(2),
+    discountType: VIEWS._disc||'none', discountId: (VIEWS._discId||''), discountAmt:+t.discount.toFixed(2),
+    vat:+t.vat.toFixed(2), total:+t.total.toFixed(2), payMethod: $('#payM').value,
+    tendered: tend, change:+Math.max(0,tend-t.total).toFixed(2),
+    customer: $('#payCust').value||'walk-in', userId: S.user.id };
+  // stock deduction per line via the movement engine (FEFO lot already assigned)
+  for (const c of CART){
+    await postMovement({ type:'ISSUE', sku:c.sku, lotNo:c.lotNo, qty:c.qty, fromLoc:itemBy(c.sku)?.location||'MAIN STORE', toLoc:'', dept:'POS SALE', ref:sale.saleId, notes:'POS' });
+  }
+  S.sales.push(sale); await dbPut('sales', sale); queue('recordSale', sale);
+  closeModal(); printReceipt(sale); CART=[]; VIEWS._disc='none'; VIEWS._discId=''; toast('Sale '+sale.saleId+' completed');
+  VIEWS.pos();
+};
+function printReceipt(s){
+  const its = JSON.parse(s.itemsJson);
+  let r = document.getElementById('receipt');
+  if (!r){ r = document.createElement('div'); r.id='receipt'; document.body.appendChild(r);
+    const st = document.createElement('style');
+    st.textContent = '#receipt{display:none}@media print{body>*{display:none!important}#receipt{display:block!important;font-family:JetBrains Mono,monospace;font-size:11px;width:58mm;padding:2mm;color:#000}}';
+    document.head.appendChild(st); }
+  r.innerHTML = `<div style="text-align:center;font-weight:700">${esc(CFG.orgName)}</div>
+  <div style="text-align:center">NEXMED Point of Sale</div>
+  <div style="text-align:center">${esc(s.ts.slice(0,19).replace('T',' '))}</div>
+  <div>${'='.repeat(32)}</div>
+  ${its.map(c=>`<div>${esc(c.name).slice(0,32)}</div><div>&nbsp;${c.qty} x ${Number(c.price).toFixed(2)}<span style="float:right">${(c.qty*c.price).toFixed(2)}</span></div>`).join('')}
+  <div>${'-'.repeat(32)}</div>
+  <div>SUBTOTAL<span style="float:right">${Number(s.subtotal).toFixed(2)}</span></div>
+  ${Number(s.discountAmt)>0?`<div>DISCOUNT ${esc(s.discountType.toUpperCase())}${s.discountId?' #'+esc(s.discountId):''}<span style="float:right">-${Number(s.discountAmt).toFixed(2)}</span></div>`:''}
+  <div>VAT ${s.discountType==='sc'||s.discountType==='pwd'?'EXEMPT':'12% incl'}<span style="float:right">${Number(s.vat).toFixed(2)}</span></div>
+  <div style="font-weight:700">TOTAL<span style="float:right">${Number(s.total).toFixed(2)}</span></div>
+  <div>${esc(s.payMethod).toUpperCase()}<span style="float:right">${Number(s.tendered).toFixed(2)}</span></div>
+  <div>CHANGE<span style="float:right">${Number(s.change).toFixed(2)}</span></div>
+  <div>${'='.repeat(32)}</div>
+  <div>Ref: ${esc(s.saleId)} · ${esc((S.users.find(u=>u.id===s.userId)||{}).name||'')}</div>
+  <div style="text-align:center;margin-top:4px">Salamat! · Powered by NEXARCH</div>`;
+  setTimeout(()=>window.print(), 120);
+}
+
+/* ---------- Z-Reading · daily sales close (BIR-style) ---------- */
+function zStats(date){
+  const sales = S.sales.filter(s=>String(s.ts).slice(0,10)===date);
+  const sum = f => sales.reduce((a,s)=>a+Number(f(s)||0),0);
+  const byMethod={}, byCashier={}, itemsSold={};
+  sales.forEach(s=>{
+    byMethod[s.payMethod]=(byMethod[s.payMethod]||0)+Number(s.total);
+    const u=(S.users.find(x=>x.id===s.userId)||{name:s.userId}).name;
+    (byCashier[u] ||= {tx:0,amt:0}); byCashier[u].tx++; byCashier[u].amt+=Number(s.total);
+    try{ JSON.parse(s.itemsJson).forEach(c=>{ (itemsSold[c.name] ||= {qty:0,amt:0}); itemsSold[c.name].qty+=c.qty; itemsSold[c.name].amt+=c.qty*c.price; }); }catch(_){}
+  });
+  const scPwd = sales.filter(s=>['sc','pwd'].includes(s.discountType));
+  return { date, sales, txCount:sales.length, gross:sum(s=>s.subtotal), discounts:sum(s=>s.discountAmt),
+    vat:sum(s=>s.vat), net:sum(s=>s.total),
+    vatExemptSales: scPwd.reduce((a,s)=>a+Number(s.total),0), scPwdCount:scPwd.length,
+    byMethod, byCashier, top:Object.entries(itemsSold).sort((a,b)=>b[1].amt-a[1].amt).slice(0,8) };
+}
+window.zRead = (date) => {
+  date = date || today();
+  const z = zStats(date);
+  const prevGrand = S.zreads.reduce((a,r)=>Math.max(a,Number(r.grandTotal)||0),0);
+  const zNo = S.zreads.length + 1;
+  const already = S.zreads.find(r=>r.date===date);
+  modal(`<h2>Z-Reading № ${String(zNo).padStart(4,'0')} — ${esc(date)}</h2>
+  <label>Business day</label>
+  <input type="date" value="${esc(date)}" max="${today()}" onchange="zRead(this.value)" style="max-width:200px">
+  ${already?`<div class="chip warn" style="margin:8px 0">Day already closed as ${esc(already.zId)} — this is a re-print preview</div>`:''}
+  <div class="grid g2" style="margin:10px 0">
+    <div class="kpi"><div class="n">${fmtN(z.txCount)}</div><div class="l">Transactions</div></div>
+    <div class="kpi ok"><div class="n">${fmtC(z.net)}</div><div class="l">Net sales</div></div>
+  </div>
+  <table>
+    <tr><td>Gross sales</td><td class="mono" style="text-align:right">${fmtC(z.gross)}</td></tr>
+    <tr><td>Discounts (${z.scPwdCount} SC/PWD)</td><td class="mono" style="text-align:right">− ${fmtC(z.discounts)}</td></tr>
+    <tr><td>VAT-exempt sales (SC/PWD)</td><td class="mono" style="text-align:right">${fmtC(z.vatExemptSales)}</td></tr>
+    <tr><td>VAT (12% incl.)</td><td class="mono" style="text-align:right">${fmtC(z.vat)}</td></tr>
+    <tr><td><b>NET SALES</b></td><td class="mono" style="text-align:right"><b>${fmtC(z.net)}</b></td></tr>
+    <tr><td>Accumulated grand total</td><td class="mono" style="text-align:right">${fmtC(prevGrand + (already?0:z.net))}</td></tr>
+  </table>
+  <div style="font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.06em;margin:12px 0 4px">BY PAYMENT METHOD</div>
+  ${Object.entries(z.byMethod).map(([m,v])=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span>${esc(m)}</span><span class="mono">${fmtC(v)}</span></div>`).join('')||'<span class="chip mut">no sales</span>'}
+  <div style="font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.06em;margin:12px 0 4px">BY CASHIER</div>
+  ${Object.entries(z.byCashier).map(([u,c])=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span>${esc(u)} · ${c.tx} tx</span><span class="mono">${fmtC(c.amt)}</span></div>`).join('')||'<span class="chip mut">—</span>'}
+  <div style="font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.06em;margin:12px 0 4px">TOP SELLERS</div>
+  ${z.top.map(([n,x])=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0"><span>${esc(n)} × ${fmtN(x.qty)}</span><span class="mono">${fmtC(x.amt)}</span></div>`).join('')||'<span class="chip mut">—</span>'}
+  <div class="modal-actions">
+    <button class="btn ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn ghost" onclick="printZ('${esc(date)}', ${zNo}, ${prevGrand}, ${already?'true':'false'})">Print</button>
+    ${!already?`<button class="btn" onclick="postZ('${esc(date)}', ${zNo}, ${prevGrand})">Post & close day</button>`:''}
+  </div>`);
+};
+window.postZ = async (date, zNo, prevGrand) => {
+  const z = zStats(date);
+  const rec = { zId:'Z-'+String(zNo).padStart(4,'0'), ts:new Date().toISOString(), date,
+    txCount:z.txCount, gross:+z.gross.toFixed(2), discounts:+z.discounts.toFixed(2),
+    vatExemptSales:+z.vatExemptSales.toFixed(2), vat:+z.vat.toFixed(2), net:+z.net.toFixed(2),
+    grandTotal:+(prevGrand+z.net).toFixed(2), byMethodJson:JSON.stringify(z.byMethod),
+    byCashierJson:JSON.stringify(z.byCashier), userId:S.user.id };
+  S.zreads.push(rec); await dbPut('zreads', rec); queue('recordZRead', rec);
+  printZ(date, zNo, prevGrand, false);
+  closeModal(); toast('Day closed — '+rec.zId+' posted'); render();
+};
+window.printZ = (date, zNo, prevGrand, rePrint) => {
+  const z = zStats(date);
+  let r = document.getElementById('receipt');
+  if (!r){ r = document.createElement('div'); r.id='receipt'; document.body.appendChild(r);
+    const st = document.createElement('style');
+    st.textContent = '#receipt{display:none}@media print{body>*{display:none!important}#receipt{display:block!important;font-family:JetBrains Mono,monospace;font-size:11px;width:58mm;padding:2mm;color:#000}}';
+    document.head.appendChild(st); }
+  const L = (a,b)=>`<div>${a}<span style="float:right">${b}</span></div>`;
+  r.innerHTML = `<div style="text-align:center;font-weight:700">${esc(CFG.orgName)}</div>
+  <div style="text-align:center">Z-READING № ${String(zNo).padStart(4,'0')}${rePrint?' (REPRINT)':''}</div>
+  <div style="text-align:center">${esc(date)} · printed ${new Date().toISOString().slice(11,16)}</div>
+  <div>${'='.repeat(32)}</div>
+  ${L('TRANSACTIONS', fmtN(z.txCount))}
+  ${L('GROSS SALES', z.gross.toFixed(2))}
+  ${L('DISCOUNTS ('+z.scPwdCount+' SC/PWD)', '-'+z.discounts.toFixed(2))}
+  ${L('VAT-EXEMPT SALES', z.vatExemptSales.toFixed(2))}
+  ${L('VAT 12% INCL', z.vat.toFixed(2))}
+  <div style="font-weight:700">${L('NET SALES', z.net.toFixed(2))}</div>
+  ${L('GRAND TOTAL', (prevGrand+(rePrint?0:z.net)).toFixed(2))}
+  <div>${'-'.repeat(32)}</div>
+  ${Object.entries(z.byMethod).map(([m,v])=>L(esc(m.toUpperCase()), v.toFixed(2))).join('')}
+  <div>${'-'.repeat(32)}</div>
+  ${Object.entries(z.byCashier).map(([u,c])=>L(esc(u).slice(0,20)+' '+c.tx+'tx', c.amt.toFixed(2))).join('')}
+  <div>${'='.repeat(32)}</div>
+  <div style="text-align:center">Closed by ${esc(S.user.name)}</div>
+  <div style="text-align:center;margin-top:4px">NEXMED · Powered by NEXARCH</div>`;
+  setTimeout(()=>window.print(), 120);
+};
+
+/* ---------- stock count ---------- */
+VIEWS.count = () => {
+  $('#view').innerHTML = `
+  <h1 class="page">Stock Count</h1><div class="page-sub">Cycle count with scanner — scan an item, enter the physical count, variance posts as a COUNT adjustment.</div>
+  <div class="card" style="max-width:620px">
+    <label>Item — scan barcode/RFID or select</label>
+    <select id="ctSku"><option value="">— select —</option>${S.items.map(i=>`<option value="${esc(i.sku)}">${esc(i.name)} · system: ${fmtN(onHand(i.sku))} ${esc(i.unit)}</option>`).join('')}</select>
+    <label>Lot</label><select id="ctLot"></select>
+    <label>Physical count</label><input id="ctQty" type="number" min="0">
+    <button class="btn full" onclick="submitCount()">Post count</button>
+  </div>
+  <div class="card"><h3>Recent counts & adjustments</h3><div class="table-wrap"><table>
+    <tr><th>When</th><th>Item</th><th>Lot</th><th>New qty</th><th>By</th></tr>
+    ${S.movements.filter(m=>['COUNT','ADJUST'].includes(m.type)).slice(-10).reverse().map(m=>{
+      const i=S.items.find(x=>x.sku===m.sku)||{name:m.sku};
+      const u=S.users.find(x=>x.id===m.userId)||{name:m.userId};
+      return `<tr><td class="mono" style="font-size:12px">${esc(m.ts.slice(0,16).replace('T',' '))}</td><td>${esc(i.name)}</td><td class="mono">${esc(m.lotNo)}</td><td class="mono">${fmtN(m.qty)}</td><td>${esc(u.name)}</td></tr>`; }).join('')}
+  </table></div></div>`;
+  $('#ctSku').addEventListener('change', e=>{
+    $('#ctLot').innerHTML = activeLots(e.target.value).map(l=>`<option value="${esc(l.lotNo)}">${esc(l.lotNo)} · system ${fmtN(l.qty)} · exp ${esc(l.expiry||'–')}</option>`).join('') || '<option value="-">-</option>';
+  });
+};
+window.submitCount = async () => {
+  const sku=$('#ctSku').value, lotNo=$('#ctLot').value, qty=+$('#ctQty').value;
+  if (!sku || isNaN(qty)) return toast('Select item and enter count');
+  await postMovement({ type:'COUNT', sku, lotNo, qty, fromLoc:'', toLoc:'', dept:'', ref:'CYCLE-COUNT', notes:'' });
+  toast('Count posted'); render();
+};
+
+/* ---------- purchase orders ---------- */
+VIEWS.orders = () => {
+  const sugg = ML.profiles().filter(p => (Number(p.i.reorderPoint)>0 && p.q<=Number(p.i.reorderPoint)) || p.cover < p.lead*1.5)
+    .sort((a,b)=>a.cover-b.cover);
+  $('#view').innerHTML = `
+  <h1 class="page">Purchase Orders</h1><div class="page-sub">Suggestions are forecast-based (NEXA): order-up-to 1.5 months of predicted demand plus lead-time safety stock. Receiving a PO posts stock automatically.</div>
+  ${sugg.length?`<div class="card" style="border-left:4px solid var(--amber)"><h3>⚠ NEXA: ${sugg.length} item(s) need replenishment</h3>
+    ${sugg.map(p=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap">
+      <span><b>${esc(p.i.name)}</b> · ${fmtN(p.q)} ${esc(p.i.unit)} on hand · ${p.cover===Infinity?'∞':Math.floor(p.cover)+'d'} cover vs ${p.lead}d lead</span>
+      <span class="mono">order <b style="color:var(--teal)">${fmtN(orderUpTo(p))}</b> ${esc(p.i.unit)} <span style="color:var(--mut)">(fcst ${fmtN(p.next)}/mo)</span></span></div>`).join('')}
+    ${can('orders')?`<button class="btn sm" style="margin-top:12px" onclick="createSuggestedPo()">Create forecast-based draft PO(s)</button>`:''}</div>`:''}
+  <div class="card" style="padding:6px 12px"><div class="table-wrap"><table>
+    <tr><th>PO</th><th>Supplier</th><th>Items</th><th>Status</th><th></th></tr>
+    ${S.orders.slice().reverse().map(o=>{ const s=S.suppliers.find(x=>x.id===o.supplierId)||{name:o.supplierId};
+      const items = JSON.parse(o.itemsJson||'[]');
+      return `<tr class="tr-click" onclick='poForm(${JSON.stringify(o).replace(/'/g,"&#39;")})'>
+      <td class="mono">${esc(o.poId)}<div style="font-size:11px;color:var(--mut)">${esc(String(o.createdAt).slice(0,10))}${o.expectedAt?' · ETA '+esc(String(o.expectedAt).slice(0,10)):''}</div></td>
+      <td>${esc(s.name)}</td><td style="font-size:12.5px">${items.map(x=>esc(x.sku)+' ×'+fmtN(x.qty)).join('<br>')}</td>
+      <td><span class="chip ${o.status==='RECEIVED'?'ok':o.status==='SENT'?'teal':o.status==='CANCELLED'?'bad':'mut'}">${esc(o.status)}</span></td>
+      <td>${!['RECEIVED','CANCELLED'].includes(o.status)&&can('orders')?`<button class="btn sm" onclick="event.stopPropagation();receivePo('${esc(o.poId)}')">Receive</button>`:''}</td></tr>`; }).join('') || '<tr><td colspan="5"><div class="empty"><b>No purchase orders yet</b>Draft one from the reorder suggestions above.</div></td></tr>'}
+  </table></div></div>`;
+};
+const orderUpTo = p => Math.max(1, Math.ceil(p.next*1.5 + p.dailyRate*p.lead + 1.65*(p.sd/Math.sqrt(30))*Math.sqrt(p.lead) - p.q));
+window.createSuggestedPo = async () => {
+  // skip items already on an open (DRAFT/SENT) PO
+  const open = new Set();
+  S.orders.filter(o=>['DRAFT','SENT'].includes(o.status)).forEach(o=>{ try{ JSON.parse(o.itemsJson||'[]').forEach(x=>open.add(x.sku)); }catch(_){} });
+  const bySup = {};
+  ML.profiles().filter(p => !open.has(p.i.sku) && ((Number(p.i.reorderPoint)>0 && p.q<=Number(p.i.reorderPoint)) || p.cover < p.lead*1.5))
+    .forEach(p => { (bySup[p.i.supplierId||'SUP-?'] ||= []).push({ sku:p.i.sku, name:p.i.name, qty:orderUpTo(p), unit:p.i.unit, unitCost:p.i.unitCost, forecastMonthly:p.next }); });
+  if (!Object.keys(bySup).length) return toast('Nothing to order — items are covered or already on open POs');
+  for (const [supplierId, its] of Object.entries(bySup)){
+    const o = { poId: uid('PO'), supplierId, status:'DRAFT', itemsJson: JSON.stringify(its),
+      createdAt: new Date().toISOString(), expectedAt:'', receivedAt:'', createdBy:S.user.id, notes:'NEXA forecast-based order-up-to' };
+    S.orders.push(o); await dbPut('orders', o); queue('upsertOrder', o);
+  }
+  toast('Forecast-based draft PO(s) created'); render();
+};
+window.poForm = (o) => {
+  if (!can('orders')) return;
+  const s = S.suppliers.find(x=>x.id===o.supplierId)||{name:o.supplierId};
+  const items = JSON.parse(o.itemsJson||'[]');
+  modal(`<h2>${esc(o.poId)}</h2>
+  <div style="font-size:13px;color:var(--mut)">${esc(s.name)} · created ${esc(String(o.createdAt).slice(0,10))} by ${esc(o.createdBy||'')}</div>
+  <div style="margin:10px 0">${items.map(x=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)"><span>${esc(x.name||x.sku)}</span><span class="mono">×${fmtN(x.qty)} ${esc(x.unit||'')}</span></div>`).join('')}</div>
+  <div class="grid g2">
+    <div><label>Expected delivery</label><input id="poEta" type="date" min="${today()}" value="${esc(String(o.expectedAt||'').slice(0,10))}"></div>
+    <div><label>Status</label><select id="poStat" ${o.status==='RECEIVED'?'disabled':''}>${['DRAFT','SENT','CANCELLED','RECEIVED'].map(v=>`<option ${v===o.status?'selected':''} ${v==='RECEIVED'&&o.status!=='RECEIVED'?'disabled':''}>${v}</option>`).join('')}</select></div>
+  </div>
+  <label>Notes</label><input id="poNotes" value="${esc(o.notes||'')}">
+  <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Close</button>
+  ${o.status!=='RECEIVED'?`<button class="btn" onclick="savePo('${esc(o.poId)}')">Save</button>`:''}</div>`);
+};
+window.savePo = async (poId) => {
+  const o = S.orders.find(x=>x.poId===poId); if (!o) return;
+  o.expectedAt = $('#poEta').value||''; o.status = $('#poStat').value; o.notes = $('#poNotes').value;
+  await dbPut('orders', o); queue('upsertOrder', o); closeModal(); toast('PO updated'); render();
+};
+window.receivePo = async (poId) => {
+  const o = S.orders.find(x=>x.poId===poId); if (!o) return;
+  for (const it of JSON.parse(o.itemsJson||'[]')){
+    await postMovement({ type:'RECEIVE', sku:it.sku, lotNo:poId, qty:it.qty, expiry:'', fromLoc:'', toLoc: itemBy(it.sku)?.location||'MAIN STORE', dept:'', ref:poId, notes:'PO receipt' });
+  }
+  o.status='RECEIVED'; o.receivedAt=new Date().toISOString();
+  await dbPut('orders', o); queue('upsertOrder', o); toast('PO received into stock'); render();
+};
+
+/* ---------- suppliers ---------- */
+VIEWS.suppliers = () => {
+  $('#view').innerHTML = `
+  <h1 class="page">Suppliers</h1><div class="page-sub">Lead times feed reorder timing.</div>
+  <div class="toolbar"><span class="spacer"></span>${can('suppliers')?'<button class="btn sm" onclick="supForm()">＋ New supplier</button>':''}</div>
+  <div class="card" style="padding:6px 12px"><div class="table-wrap"><table>
+    <tr><th>Supplier</th><th>Contact</th><th>Lead time</th><th>Items</th></tr>
+    ${S.suppliers.map(s=>`<tr class="tr-click" onclick='supForm(${JSON.stringify(s).replace(/'/g,"&#39;")})'>
+      <td><b>${esc(s.name)}</b></td><td>${esc(s.contactPerson)}<div style="font-size:12px;color:var(--mut)">${esc(s.email)} · ${esc(s.phone)}</div></td>
+      <td>${fmtN(s.leadTimeDays)} days</td><td>${fmtN(S.items.filter(i=>i.supplierId===s.id).length)}</td></tr>`).join('')}
+  </table></div></div>`;
+};
+window.supForm = (s={}) => {
+  modal(`<h2>${s.id?'Edit supplier':'New supplier'}</h2>
+  <label>Name</label><input id="sName" value="${esc(s.name||'')}">
+  <div class="grid g2">
+    <div><label>Contact person</label><input id="sCp" value="${esc(s.contactPerson||'')}"></div>
+    <div><label>Lead time (days)</label><input id="sLt" type="number" value="${s.leadTimeDays||7}"></div>
+    <div><label>Email</label><input id="sEm" value="${esc(s.email||'')}"></div>
+    <div><label>Phone</label><input id="sPh" value="${esc(s.phone||'')}"></div>
+  </div>
+  <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>
+  <button class="btn" onclick="saveSup('${esc(s.id||'')}')">Save</button></div>`);
+};
+window.saveSup = async (id) => {
+  const o = { id: id||uid('SUP'), name:$('#sName').value.trim(), contactPerson:$('#sCp').value, email:$('#sEm').value, phone:$('#sPh').value, leadTimeDays:+$('#sLt').value, active:'true' };
+  if (!o.name) return toast('Name required');
+  const ix=S.suppliers.findIndex(x=>x.id===o.id); ix>=0?S.suppliers[ix]=o:S.suppliers.push(o);
+  await dbPut('suppliers',o); queue('upsertSupplier',o); closeModal(); toast('Supplier saved'); render();
+};
+
+/* ---------- alerts ---------- */
+VIEWS.alerts = () => {
+  $('#view').innerHTML = `
+  <h1 class="page">Alerts</h1><div class="page-sub">Expiry, low-stock and stock-out alerts. When a backend is connected, the daily 7 AM scan pushes these to Email, SMS, Messenger, WhatsApp and Viber.</div>
+  <div class="toolbar"><span class="spacer"></span>
+    ${CFG.apiUrl?`<button class="btn ghost sm" onclick="api('runAlertScan',{}).then(()=>toast('Server scan triggered')).catch(()=>toast('Server unreachable'))">Run server scan</button>
+    <button class="btn sm" onclick="api('notifyTest',{}).then(()=>toast('Test sent on all enabled channels')).catch(()=>toast('Server unreachable'))">Send test notification</button>`:'<span class="chip mut">connect backend to enable multi-channel push</span>'}
+  </div>
+  <div class="card" style="padding:6px 12px"><div class="table-wrap"><table>
+    <tr><th>When</th><th>Type</th><th>Message</th><th>Channels</th></tr>
+    ${S.alerts.slice().reverse().slice(0,60).map(a=>`<tr>
+      <td class="mono" style="font-size:12px;white-space:nowrap">${esc(String(a.ts).slice(0,16).replace('T',' '))}</td>
+      <td><span class="chip ${a.severity==='critical'?'bad':'warn'}">${esc(a.type)}</span></td>
+      <td>${esc(a.message)}</td><td class="mono" style="font-size:11.5px">${esc(a.channels||'')}</td></tr>`).join('') || '<tr><td colspan="4"><div class="empty"><b>No alerts</b>All stock levels healthy.</div></td></tr>'}
+  </table></div></div>`;
+};
+
+/* ---------- BI & reports ---------- */
+VIEWS.bi = () => {
+  const dFrom = VIEWS._biFrom || new Date(Date.now()-180*86400000).toISOString().slice(0,10);
+  const dTo = VIEWS._biTo || today();
+  const inRange = m => { const d=String(m.ts).slice(0,10); return d>=dFrom && d<=dTo; };
+  const rangeDays = Math.max(1,(new Date(dTo)-new Date(dFrom))/86400000);
+  // ABC analysis by consumption value within the selected range, annualized
+  const cons={};
+  S.movements.filter(m=>m.type==='ISSUE' && inRange(m)).forEach(m=>cons[m.sku]=(cons[m.sku]||0)+Number(m.qty));
+  const rows = S.items.map(i=>({ i, val:(cons[i.sku]||0)*(365/rangeDays)*Number(i.unitCost||0) })).sort((a,b)=>b.val-a.val);
+  const tot = rows.reduce((a,r)=>a+r.val,0)||1; let run=0;
+  rows.forEach(r=>{ run+=r.val; r.cls = run/tot<=0.8?'A':run/tot<=0.95?'B':'C'; });
+  const deptUse={}; S.movements.filter(m=>m.type==='ISSUE'&&m.dept&&inRange(m)).forEach(m=>{ const i=itemBy(m.sku); deptUse[m.dept]=(deptUse[m.dept]||0)+Number(m.qty)*Number(i?.unitCost||0); });
+  const dep=Object.entries(deptUse).sort((a,b)=>b[1]-a[1]); const dmax=dep[0]?.[1]||1;
+  $('#view').innerHTML = `
+  <h1 class="page">Business Intelligence</h1><div class="page-sub">Consumption analytics, ABC classification, department costing. Pick a date range — analysis and exports follow it.</div>
+  <div class="toolbar">
+    <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:12px">From <input type="date" value="${dFrom}" max="${dTo}" style="width:auto" onchange="VIEWS._biFrom=this.value;VIEWS.bi()"></label>
+    <label style="margin:0;display:flex;align-items:center;gap:6px;font-size:12px">To <input type="date" value="${dTo}" min="${dFrom}" max="${today()}" style="width:auto" onchange="VIEWS._biTo=this.value;VIEWS.bi()"></label>
+    <span class="chip teal">${Math.round(rangeDays)} days</span>
+    <span class="spacer"></span>
+    <button class="btn ghost sm" onclick="exportXlsx()">⬇ Full Excel workbook</button>
+    <button class="btn ghost sm" onclick="exportRangeCsv('movements','${dFrom}','${dTo}')">⬇ Movements CSV (range)</button>
+    <button class="btn ghost sm" onclick="exportRangeCsv('sales','${dFrom}','${dTo}')">⬇ Sales CSV (range)</button></div>
+  <div class="grid g2">
+    <div class="card"><h3>Consumption trend — last 6 months</h3>${chartTrend()}</div>
+    <div class="card"><h3>Cost by department (${dFrom} → ${dTo})</h3>
+      ${dep.map(([d,v],i)=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px"><b>${esc(d)}</b><span class="mono">${fmtC(v)}</span></div>
+      <div style="height:9px;background:var(--paper);border-radius:6px;margin-top:4px"><div style="width:${v/dmax*100}%;height:100%;border-radius:6px;background:${PAL[i%PAL.length]}"></div></div></div>`).join('')||'<div class="empty">No departmental issues in this range.</div>'}</div>
+  </div>
+  <div class="card"><h3>ABC analysis — consumption value annualized from range</h3><div class="table-wrap"><table>
+    <tr><th>Class</th><th>Item</th><th>Annual value (est.)</th><th>On hand</th><th>ROP</th></tr>
+    ${rows.slice(0,15).map(r=>`<tr><td><span class="chip ${r.cls==='A'?'bad':r.cls==='B'?'warn':'ok'}">${r.cls}</span></td>
+      <td>${esc(r.i.name)}</td><td class="mono">${fmtC(r.val)}</td><td class="mono">${fmtN(onHand(r.i.sku))} ${esc(r.i.unit)}</td><td class="mono">${fmtN(r.i.reorderPoint)}</td></tr>`).join('')}
+  </table></div>
+  <div style="font-size:12px;color:var(--mut);margin-top:8px">Class A ≈ top 80% of value — count weekly, tightest control · B ≈ next 15% — biweekly · C — monthly.</div></div>`;
+};
+window.exportRangeCsv = (store, from, to) => {
+  const data = (S[store]||[]).filter(r=>{ const d=String(r.ts).slice(0,10); return d>=from && d<=to; });
+  if (!data.length) return toast('No '+store+' in that range');
+  const ws = XLSX.utils.json_to_sheet(data);
+  const blob = new Blob([XLSX.utils.sheet_to_csv(ws)], {type:'text/csv'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`NEXMED-${store}-${from}_${to}.csv`; a.click();
+};
+
+/* ---------- integrations ---------- */
+VIEWS.integrations = () => {
+  $('#view').innerHTML = `
+  <h1 class="page">Integrations</h1><div class="page-sub">Outbound webhooks push <span class="mono">movement</span>, <span class="mono">alert</span> and <span class="mono">order</span> events to HIS/ERP/LIS systems as JSON. Inbound: any system can call the same Apps Script API with the token.</div>
+  <div class="toolbar"><span class="spacer"></span>${can('*')||S.user.role==='admin'?'<button class="btn sm" onclick="igForm()">＋ New connector</button>':''}</div>
+  <div class="card" style="padding:6px 12px"><div class="table-wrap"><table>
+    <tr><th>Connector</th><th>Endpoint</th><th>Events</th><th>Status</th></tr>
+    ${S.integrations.map(g=>`<tr class="tr-click" onclick='igForm(${JSON.stringify(g).replace(/'/g,"&#39;")})'>
+      <td><b>${esc(g.name)}</b><div style="font-size:11.5px;color:var(--mut)">${esc(g.type)}</div></td>
+      <td class="mono" style="font-size:12px;max-width:260px;overflow:hidden;text-overflow:ellipsis">${esc(g.url)}</td>
+      <td>${String(g.events||'').split(',').map(e=>`<span class="chip teal">${esc(e.trim())}</span>`).join(' ')}</td>
+      <td><span class="chip ${g.active!=='false'?'ok':'mut'}">${g.active!=='false'?'active':'off'}</span></td></tr>`).join('') || '<tr><td colspan="4"><div class="empty"><b>No connectors</b>Add a webhook to link NEXMED with your HIS, ERP or NEXARCH MOM.</div></td></tr>'}
+  </table></div></div>
+  <div class="card"><h3>Inbound API — connect other systems to NEXMED</h3>
+    <div style="font-size:13px;color:var(--ink2)">POST to your Apps Script <span class="mono">/exec</span> URL:</div>
+    <pre class="mono" style="background:var(--paper);border-radius:9px;padding:12px;font-size:12px;overflow:auto;margin-top:8px">{ "token":"YOUR_TOKEN", "action":"postMovement",
+  "payload":{ "type":"ISSUE","sku":"MS-0001","lotNo":"GZ2405A","qty":2,"dept":"ER" } }</pre>
+    <div style="font-size:12.5px;color:var(--mut);margin-top:8px">Actions: pullAll · postMovement · postBatch · upsertItem · upsertSupplier · upsertOrder · notifyTest · runAlertScan</div></div>`;
+};
+window.igForm = (g={}) => {
+  modal(`<h2>${g.id?'Edit connector':'New connector'}</h2>
+  <label>Name</label><input id="gName" value="${esc(g.name||'')}" placeholder="e.g. Hospital HIS">
+  <label>Webhook URL</label><input id="gUrl" value="${esc(g.url||'')}" class="mono" placeholder="https://…">
+  <label>Headers (JSON)</label><input id="gHead" value="${esc(g.headersJson||'{}')}" class="mono">
+  <label>Events (comma-separated: movement, alert, order)</label><input id="gEv" value="${esc(g.events||'movement,alert')}" class="mono">
+  <label>Active</label><select id="gAct"><option value="true" ${g.active!=='false'?'selected':''}>Yes</option><option value="false" ${g.active==='false'?'selected':''}>No</option></select>
+  <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveIg('${esc(g.id||'')}')">Save</button></div>`);
+};
+window.saveIg = async (id) => {
+  const o = { id:id||uid('IG'), name:$('#gName').value, type:'webhook', url:$('#gUrl').value, headersJson:$('#gHead').value, events:$('#gEv').value, active:$('#gAct').value };
+  const ix=S.integrations.findIndex(x=>x.id===o.id); ix>=0?S.integrations[ix]=o:S.integrations.push(o);
+  await dbPut('integrations',o); queue('upsertIntegration',o); closeModal(); toast('Connector saved'); render();
+};
+
+/* ---------- settings ---------- */
+VIEWS.settings = () => {
+  if (S.user.role!=='admin'){ $('#view').innerHTML = '<div class="empty"><b>Admin only</b>Ask an administrator to change settings.</div>'; return; }
+  $('#view').innerHTML = `
+  <h1 class="page">Settings</h1><div class="page-sub">Configuration is stored on this device; backend notification channels are configured in the Google Sheet CONFIG tab.</div>
+  <div class="grid g2">
+  <div class="card"><h3>Backend — CYRABELL LITE</h3>
+    <label>Apps Script Web App URL (/exec)</label><input id="cUrl" class="mono" value="${esc(CFG.apiUrl)}" placeholder="https://script.google.com/macros/s/…/exec">
+    <label>API token</label><input id="cTok" class="mono" value="${esc(CFG.apiToken)}">
+    <div class="modal-actions" style="justify-content:flex-start">
+      <button class="btn" onclick="saveBackend()">Save & sync now</button>
+      <button class="btn ghost" onclick="pullAll().then(ok=>toast(ok?'Pulled latest from Sheets':'Pull failed — check URL/token'))">Test connection</button>
+    </div>
+    <div style="font-size:12px;color:var(--mut);margin-top:10px">Leave blank to run fully local. Local mode stores everything in this browser (IndexedDB) with Excel import/export as your file-based database.</div>
+  </div>
+  <div class="card"><h3>Organization</h3>
+    <label>Facility name</label><input id="cOrg" value="${esc(CFG.orgName)}">
+    <label>Currency symbol</label><input id="cCur" value="${esc(CFG.currency)}">
+    <div class="grid g2">
+      <div><label>Expiry warn (days)</label><input id="cWarn" type="number" value="${CFG.expiryWarnDays}"></div>
+      <div><label>Expiry critical (days)</label><input id="cCrit" type="number" value="${CFG.expiryCritDays}"></div>
+    </div>
+    <label>FEFO enforcement</label><select id="cFefo"><option value="true" ${CFG.fefoEnforce?'selected':''}>Enforced — block out-of-order issues</option><option value="false" ${!CFG.fefoEnforce?'selected':''}>Advisory only</option></select>
+    <label>Locations (comma-separated)</label><input id="cLoc" value="${esc(CFG.locations.join(', '))}">
+    <label>Departments (comma-separated)</label><input id="cDept" value="${esc(CFG.departments.join(', '))}">
+    <label>Categories (comma-separated)</label><input id="cCat" value="${esc(CFG.categories.join(', '))}">
+    <button class="btn" style="margin-top:14px" onclick="saveOrg()">Save configuration</button>
+  </div></div>
+  <div class="card"><h3>Users & roles</h3>
+    <div class="table-wrap"><table><tr><th>User</th><th>Role</th><th>Contact</th><th></th></tr>
+    ${S.users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td><span class="chip teal">${esc(u.role)}</span></td>
+      <td style="font-size:12px">${esc(u.email)} · ${esc(u.phone)}</td>
+      <td><button class="btn sm ghost" onclick='userForm(${JSON.stringify(u).replace(/'/g,"&#39;")})'>Edit</button></td></tr>`).join('')}
+    </table></div>
+    <button class="btn sm" style="margin-top:10px" onclick="userForm()">＋ Add user</button>
+    <div style="font-size:12px;color:var(--mut);margin-top:8px">Roles — admin: everything · custodian: all inventory ops · staff: receive/issue/count · viewer: read-only. PINs are stored as SHA-256 hashes only.</div>
+  </div>
+  <div class="card"><h3>Data</h3>
+    <div class="modal-actions" style="justify-content:flex-start;flex-wrap:wrap">
+      <button class="btn ghost" onclick="exportXlsx()">⬇ Export full Excel backup</button>
+      <button class="btn ghost" onclick="importXlsx()">⬆ Restore / import Excel</button>
+      <button class="btn warn" onclick="if(confirm('Erase ALL local data on this device?')){indexedDB.deleteDatabase('nexmed');localStorage.removeItem('nexmed.cfg');location.reload();}">Reset device</button>
+    </div></div>`;
+};
+window.saveBackend = async () => { CFG.apiUrl=$('#cUrl').value.trim(); CFG.apiToken=$('#cTok').value.trim(); saveCfg();
+  toast('Saved — syncing…'); const ok = await pullAll(); if (ok) flushOutbox(); toast(ok?'Connected to Google Sheets backend':'Saved (backend not reachable yet)'); render(); };
+window.saveOrg = () => { CFG.orgName=$('#cOrg').value; CFG.currency=$('#cCur').value;
+  CFG.expiryWarnDays=+$('#cWarn').value; CFG.expiryCritDays=+$('#cCrit').value; CFG.fefoEnforce=$('#cFefo').value==='true';
+  CFG.locations=$('#cLoc').value.split(',').map(s=>s.trim()).filter(Boolean);
+  CFG.departments=$('#cDept').value.split(',').map(s=>s.trim()).filter(Boolean);
+  CFG.categories=$('#cCat').value.split(',').map(s=>s.trim()).filter(Boolean);
+  saveCfg(); toast('Configuration saved'); };
+window.userForm = (u={}) => {
+  modal(`<h2>${u.id?'Edit user':'New user'}</h2>
+  <label>Name</label><input id="uName" value="${esc(u.name||'')}">
+  <div class="grid g2">
+    <div><label>Role</label><select id="uRole">${['admin','custodian','staff','viewer'].map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select></div>
+    <div><label>Phone</label><input id="uPh" value="${esc(u.phone||'')}"></div>
+  </div>
+  <label>Email</label><input id="uEm" value="${esc(u.email||'')}">
+  <label>New PIN ${u.id?'(leave blank to keep current)':''}</label><input id="uPin" type="password" placeholder="min 4 characters">
+  <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveUser('${esc(u.id||'')}','${esc(u.pinHash||'')}')">Save</button></div>`);
+};
+window.saveUser = async (id, oldHash) => {
+  const pin = $('#uPin').value;
+  if (!id && pin.length<4) return toast('Set a PIN of at least 4 characters');
+  const o = { id:id||uid('U'), name:$('#uName').value.trim(), email:$('#uEm').value, phone:$('#uPh').value,
+    role:$('#uRole').value, pinHash: pin? await sha256(pin) : oldHash, active:'true' };
+  if (!o.name) return toast('Name required');
+  const ix=S.users.findIndex(x=>x.id===o.id); ix>=0?S.users[ix]=o:S.users.push(o);
+  await dbPut('users',o); queue('upsertUser',o); closeModal(); toast('User saved'); render();
+};
+
+/* ============================================================
+ * NEXA OPS AI — on-device machine learning (zero-cost, offline)
+ * Forecasting · anomaly detection · expiry risk · ROP tuning
+ * ============================================================ */
+const ML = {
+  /* monthly issuance series, oldest→newest (last 12 months) */
+  series(sku, n=12){
+    const out=[]; for(let m=n-1;m>=0;m--){ const d=new Date(); d.setMonth(d.getMonth()-m);
+      const mk=monthKey(d);
+      out.push(S.movements.filter(x=>x.type==='ISSUE'&&x.sku===sku&&monthKey(x.ts)===mk).reduce((a,x)=>a+Number(x.qty),0)); }
+    return out;
+  },
+  /* Holt's linear exponential smoothing → next-month forecast + trend */
+  holt(series, alpha=0.5, beta=0.3){
+    const s = series.filter((_,i)=> i>0 || series[i]>0);
+    if (!s.length) return { next:0, trend:0 };
+    let L=s[0], T=s.length>1 ? s[1]-s[0] : 0;
+    for(let i=1;i<s.length;i++){ const pl=L; L=alpha*s[i]+(1-alpha)*(L+T); T=beta*(L-pl)+(1-beta)*T; }
+    return { next: Math.max(0, L+T), trend: T };
+  },
+  stats(series){ const n=series.length||1, mean=series.reduce((a,b)=>a+b,0)/n;
+    const sd=Math.sqrt(series.reduce((a,b)=>a+(b-mean)**2,0)/n); return { mean, sd }; },
+  /* full per-item intelligence profile */
+  profile(i){
+    const ser = this.series(i.sku), { next, trend } = this.holt(ser), { mean, sd } = this.stats(ser);
+    const dailyRate = Math.max(next, mean)/30;
+    const q = onHand(i.sku);
+    const cover = dailyRate>0 ? q/dailyRate : Infinity;
+    const stockoutOn = dailyRate>0 ? new Date(Date.now()+cover*86400000).toISOString().slice(0,10) : null;
+    const lead = Number((S.suppliers.find(s=>s.id===i.supplierId)||{}).leadTimeDays)||7;
+    const z=1.65; // ~95% service level
+    const ropSug = Math.ceil(dailyRate*lead + z*(sd/Math.sqrt(30))*Math.sqrt(lead));
+    const roqSug = Math.max(1, Math.ceil(next)); // ~1 month of forecast demand
+    /* FEFO expiry risk: will each lot be consumed before it expires? */
+    let ahead=0; const lotRisk = activeLots(i.sku).map(l=>{
+      ahead += Number(l.qty);
+      const daysToConsume = dailyRate>0 ? ahead/dailyRate : Infinity;
+      const dExp = daysTo(l.expiry);
+      const atRisk = l.expiry && dExp < daysToConsume;
+      return { l, atRisk, wasteQty: atRisk ? Math.min(Number(l.qty), Math.ceil((daysToConsume-Math.max(dExp,0))*dailyRate)) : 0 };
+    });
+    return { i, ser, next:Math.round(next), trend, mean, sd, dailyRate, q, cover, stockoutOn, lead, ropSug, roqSug, lotRisk };
+  },
+  profiles(){ return S.items.filter(i=>i.active!=='false').map(i=>this.profile(i)); },
+  /* anomaly detection: per-SKU z-score on transaction size + controlled-item watch + count variance */
+  anomalies(days=30){
+    const cut=Date.now()-days*86400000, out=[];
+    const bySku={}; S.movements.filter(m=>m.type==='ISSUE').forEach(m=>{ (bySku[m.sku] ||= []).push(Number(m.qty)); });
+    S.movements.filter(m=>new Date(m.ts)>cut).forEach(m=>{
+      const i=itemBy(m.sku)||{name:m.sku,unit:'',controlled:'false'};
+      if (m.type==='ISSUE'){
+        const arr=bySku[m.sku]||[]; const {mean,sd}=this.stats(arr);
+        if (arr.length>=6 && sd>0 && Number(m.qty) > mean + 2.5*sd)
+          out.push({ ts:m.ts, sev:'warn', tag:'UNUSUAL QTY', msg:`${i.name}: issue of ${fmtN(m.qty)} ${i.unit} to ${m.dept||'?'} is ${((Number(m.qty)-mean)/sd).toFixed(1)}σ above the norm (avg ${mean.toFixed(1)}).` });
+        if (i.controlled==='true' && Number(m.qty) > Math.max(2, mean*2))
+          out.push({ ts:m.ts, sev:'critical', tag:'CONTROLLED', msg:`Controlled item ${i.name}: ${fmtN(m.qty)} ${i.unit} issued to ${m.dept||'?'} by ${(S.users.find(u=>u.id===m.userId)||{}).name||m.userId}. Verify against the register.` });
+      }
+      if (m.type==='COUNT'){
+        const sys = onHand(m.sku); // post-count; large historical variances flagged via notes-free heuristic
+        if (m.ref==='CYCLE-COUNT' && Math.abs(Number(m.qty)) === 0 && sys===0) return;
+      }
+    });
+    /* shrinkage heuristic: counts that cut stock >20% */
+    S.movements.filter(m=>m.type==='COUNT' && new Date(m.ts)>cut).forEach(m=>{
+      const i=itemBy(m.sku)||{name:m.sku};
+      const prior = S.movements.filter(x=>x.sku===m.sku && x.ts<m.ts && x.type!=='COUNT').reduce((a,x)=>a+(x.type==='RECEIVE'?1:-1)*Number(x.qty),0);
+      if (prior>5 && Number(m.qty) < prior*0.8)
+        out.push({ ts:m.ts, sev:'warn', tag:'SHRINKAGE', msg:`${i.name}: physical count ${fmtN(m.qty)} vs ~${fmtN(prior)} expected — possible loss/unrecorded issues.` });
+    });
+    return out.sort((a,b)=>b.ts<a.ts?-1:1).slice(0,12);
+  },
+  healthScore(P, anoms){
+    let s=100;
+    P.forEach(p=>{ if (p.q<=0) s-=8; else if (p.cover<p.lead) s-=4; });
+    S.lots.forEach(l=>{ if(Number(l.qty)>0 && l.expiry && daysTo(l.expiry)<0) s-=5; });
+    s -= anoms.filter(a=>a.sev==='critical').length*5 + anoms.filter(a=>a.sev==='warn').length*2;
+    return Math.max(5, Math.min(100, Math.round(s)));
+  },
+  briefing(P, anoms, score){
+    const outs=P.filter(p=>p.q<=0), risky=P.filter(p=>p.q>0 && p.cover < p.lead);
+    const waste=P.flatMap(p=>p.lotRisk.filter(r=>r.atRisk).map(r=>({p,r})));
+    const wasteVal=waste.reduce((a,w)=>a+w.r.wasteQty*Number(w.p.i.unitCost||0),0);
+    const up=P.filter(p=>p.trend>0.5).sort((a,b)=>b.trend-a.trend)[0];
+    const L=[];
+    L.push(`Operations health is ${score}/100 — ${score>=85?'strong':score>=65?'stable with attention items':'degraded; act today'}.`);
+    if (outs.length) L.push(`${outs.length} stock-out(s): ${outs.slice(0,3).map(p=>p.i.name).join(', ')}${outs.length>3?'…':''}.`);
+    if (risky.length) L.push(`${risky.length} item(s) will run out inside supplier lead time — order now: ${risky.slice(0,3).map(p=>`${p.i.name} (~${Math.floor(p.cover)}d cover vs ${p.lead}d lead)`).join('; ')}.`);
+    if (waste.length) L.push(`Expiry-waste risk on ${waste.length} lot(s) ≈ ${fmtC(wasteVal)} — push via FEFO or transfer: ${waste.slice(0,2).map(w=>`${w.p.i.name} lot ${w.r.l.lotNo}`).join(', ')}.`);
+    if (up) L.push(`Demand trending up for ${up.i.name} (+${up.trend.toFixed(1)}/month) — forecast next month: ${up.next} ${up.i.unit}.`);
+    if (anoms.length) L.push(`${anoms.length} anomaly signal(s) in the last 30 days — review below.`);
+    if (L.length===1) L.push('No stock-outs, no lead-time breaches, no expiry-waste exposure detected. Forecast-tuned reorder points are available to apply.');
+    return L;
+  }
+};
+
+/* ---------- NEXA view ---------- */
+VIEWS.nexa = () => {
+  const P = ML.profiles(), anoms = ML.anomalies(), score = ML.healthScore(P, anoms);
+  const brief = ML.briefing(P, anoms, score);
+  const rows = P.slice().sort((a,b)=>a.cover-b.cover).slice(0,14);
+  const arc = Math.PI*(score/100), x=90-74*Math.cos(arc), y=90-74*Math.sin(arc);
+  const col = score>=85?'var(--green)':score>=65?'var(--amber)':'var(--red)';
+  $('#view').innerHTML = `
+  <h1 class="page">NEXA Ops AI</h1><div class="page-sub">On-device machine learning — Holt exponential-smoothing forecasts, anomaly detection, expiry-waste prediction and service-level reorder tuning. Runs offline; no data leaves this device unless you ask the AI copilot.</div>
+  <div class="grid g3">
+    <div class="card" style="text-align:center"><h3>Operations health</h3>
+      <svg width="180" height="104" viewBox="0 0 180 104" style="margin:auto;display:block">
+        <path d="M16 90 A74 74 0 0 1 164 90" fill="none" stroke="var(--line)" stroke-width="13" stroke-linecap="round"/>
+        <path d="M16 90 A74 74 0 0 1 ${x} ${y}" fill="none" stroke="${col}" stroke-width="13" stroke-linecap="round"/>
+        <text x="90" y="78" text-anchor="middle" font-family="Chakra Petch" font-size="30" font-weight="700" fill="${col}">${score}</text>
+        <text x="90" y="96" text-anchor="middle" font-size="9.5" fill="var(--mut)">/ 100</text></svg>
+      <div style="font-size:12px;color:var(--mut)">stock-outs · lead-time cover · expiries · anomalies</div></div>
+    <div class="card" style="grid-column:span 2"><h3>Daily briefing</h3>
+      ${brief.map((b,i)=>`<div style="display:flex;gap:10px;padding:6px 0;${i?'border-top:1px solid var(--line)':''}"><span style="color:var(--teal);font-weight:700">›</span><span style="font-size:13.5px">${esc(b)}</span></div>`).join('')}</div>
+  </div>
+  <div class="card"><h3>Forecast & replenishment intelligence</h3><div class="table-wrap"><table>
+    <tr><th>Item</th><th>Forecast /mo</th><th>Days cover</th><th>Stock-out by</th><th>ROP now → suggested</th><th></th></tr>
+    ${rows.map(p=>{ const chg = p.ropSug !== Number(p.i.reorderPoint);
+      return `<tr><td><b>${esc(p.i.name)}</b><div class="mono" style="font-size:11px;color:var(--mut)">${sparkline(p.ser)} ${p.trend>0.3?'<span style="color:var(--red)">▲</span>':p.trend<-0.3?'<span style="color:var(--green)">▼</span>':'—'}</div></td>
+      <td class="mono">${fmtN(p.next)} ${esc(p.i.unit)}</td>
+      <td class="mono" style="color:${p.cover<p.lead?'var(--red)':p.cover<p.lead*2?'var(--amber)':'inherit'}">${p.cover===Infinity?'∞':Math.floor(p.cover)+'d'}</td>
+      <td class="mono" style="font-size:12px">${p.stockoutOn||'—'}</td>
+      <td class="mono">${fmtN(p.i.reorderPoint)} → <b style="color:${chg?'var(--teal)':'inherit'}">${fmtN(p.ropSug)}</b></td>
+      <td>${chg&&can('inventory')?`<button class="btn sm ghost" onclick="applyRop('${esc(p.i.sku)}',${p.ropSug},${p.roqSug})">Apply</button>`:''}</td></tr>`; }).join('')}
+  </table></div>
+  ${can('inventory')?`<button class="btn sm" style="margin-top:12px" onclick="applyAllRop()">Apply all suggested reorder points</button>
+  ${can('orders')?`<button class="btn sm ghost" style="margin-top:12px;margin-left:8px" onclick="createSuggestedPo()">Create forecast-based draft PO(s)</button>`:''}
+  ${CFG.apiUrl&&S.user.role==='admin'?`<button class="btn sm ghost" style="margin-top:12px;margin-left:8px" onclick="api('runAutoReplenish',{}).then(j=>toast('Server auto-replenish: '+(j.created||0)+' PO(s) created')).catch(e=>toast('Failed: '+e.message))">Run server auto-replenish now</button>`:''}`:''}</div>
+  <div class="grid g2">
+    <div class="card"><h3>Anomaly watch — 30 days</h3>
+      ${anoms.map(a=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)">
+        <span class="chip ${a.sev==='critical'?'bad':'warn'}">${esc(a.tag)}</span>
+        <span class="mono" style="font-size:11px;color:var(--mut)"> ${esc(String(a.ts).slice(0,16).replace('T',' '))}</span>
+        <div style="font-size:13px;margin-top:3px">${esc(a.msg)}</div></div>`).join('') || '<div class="empty"><b>No anomalies</b>Issuance patterns are within normal bands.</div>'}</div>
+    <div class="card"><h3>Expiry-waste prediction</h3>
+      ${P.flatMap(p=>p.lotRisk.filter(r=>r.atRisk).map(r=>({p,r}))).slice(0,8).map(w=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)">
+          <div><b>${esc(w.p.i.name)}</b><div class="mono" style="font-size:11.5px;color:var(--mut)">lot ${esc(w.r.l.lotNo)} · exp ${esc(w.r.l.expiry)} · rate ${w.p.dailyRate.toFixed(1)}/day</div></div>
+          <span class="chip bad">~${fmtN(w.r.wasteQty)} ${esc(w.p.i.unit)} at risk</span></div>`).join('')
+        || '<div class="empty"><b>No waste exposure</b>All active lots will be consumed before expiry at current run rates.</div>'}</div>
+  </div>
+  <div class="card"><h3>NEXA copilot</h3>
+    <div id="nexaChat" style="max-height:280px;overflow:auto;margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px">
+      <input id="nexaQ" placeholder="Ask: stock of gauze · what expires this month · forecast syringes · what should I order…">
+      <button class="btn" onclick="nexaAsk()">Ask</button></div>
+    <div style="font-size:11.5px;color:var(--mut);margin-top:8px">Answers instantly from local ML. ${CFG.apiUrl?'Complex questions are escalated to Claude through your backend (add <span class="mono">anthropicApiKey</span> in the CONFIG tab).':'Connect a backend + Anthropic key for natural-language reasoning over your data.'}</div></div>`;
+  $('#nexaQ').addEventListener('keydown', e=>{ if(e.key==='Enter') nexaAsk(); });
+  nexaSay('nexa', brief[0] + ' Ask me anything about the operation.');
+};
+function sparkline(ser){ const max=Math.max(...ser,1); const bars='▁▂▃▄▅▆▇█';
+  return ser.slice(-8).map(v=>bars[Math.min(7,Math.round(v/max*7))]).join(''); }
+window.applyRop = async (sku, rop, roq) => {
+  const i = S.items.find(x=>x.sku===sku); if (!i) return;
+  i.reorderPoint = rop; i.reorderQty = roq; i.updatedAt = new Date().toISOString();
+  await dbPut('items', i); queue('upsertItem', i); toast('Reorder point updated by NEXA'); render();
+};
+window.applyAllRop = async () => {
+  for (const p of ML.profiles()){ if (p.ropSug !== Number(p.i.reorderPoint)) await applyRopSilent(p); }
+  toast('All reorder points tuned to forecast'); render();
+};
+async function applyRopSilent(p){ p.i.reorderPoint=p.ropSug; p.i.reorderQty=p.roqSug; p.i.updatedAt=new Date().toISOString();
+  await dbPut('items', p.i); queue('upsertItem', p.i); }
+
+/* ---------- copilot: local intent engine + Claude escalation ---------- */
+function nexaSay(who, text){
+  const c = $('#nexaChat'); if (!c) return;
+  c.insertAdjacentHTML('beforeend', `<div style="display:flex;gap:8px;margin:6px 0;${who==='you'?'flex-direction:row-reverse':''}">
+    <div style="max-width:82%;padding:8px 12px;border-radius:12px;font-size:13.5px;white-space:pre-wrap;${who==='you'?'background:var(--teal);color:#fff':'background:var(--paper);border:1px solid var(--line)'}">${esc(text)}</div></div>`);
+  c.scrollTop = c.scrollHeight;
+}
+window.nexaAsk = async () => {
+  const q = $('#nexaQ').value.trim(); if (!q) return;
+  $('#nexaQ').value=''; nexaSay('you', q);
+  const local = nexaLocal(q.toLowerCase());
+  if (local) return nexaSay('nexa', local);
+  if (!CFG.apiUrl) return nexaSay('nexa', 'I can answer locally about: stock levels, expiries, forecasts, reorders, stock-outs, anomalies. For open questions, connect the backend and add an anthropicApiKey to CONFIG.');
+  nexaSay('nexa', 'Thinking…');
+  try {
+    const j = await api('askAI', { question:q, context: nexaContext() });
+    $('#nexaChat').lastElementChild.remove(); nexaSay('nexa', j.text || 'No answer returned.');
+  } catch(e){ $('#nexaChat').lastElementChild.remove(); nexaSay('nexa', 'AI escalation failed: '+e.message+'. Check anthropicApiKey in the CONFIG tab.'); }
+};
+function nexaLocal(q){
+  const findItem = () => S.items.find(i => q.includes(i.name.toLowerCase().split(' ')[0].toLowerCase()) || q.includes(i.sku.toLowerCase()));
+  if (/expir/.test(q)){
+    const win = /month/.test(q)?31:CFG.expiryWarnDays;
+    const ls = S.lots.filter(l=>Number(l.qty)>0 && l.expiry && daysTo(l.expiry)<=win).sort((a,b)=>daysTo(a.expiry)-daysTo(b.expiry));
+    return ls.length ? 'Expiring within '+win+' days:\n'+ls.slice(0,8).map(l=>{const i=itemBy(l.sku)||{name:l.sku,unit:''};return `• ${i.name} lot ${l.lotNo} — ${fmtN(l.qty)} ${i.unit}, ${l.expiry} (${daysTo(l.expiry)}d)`;}).join('\n') : 'Nothing expires within '+win+' days. ✔';
+  }
+  if (/(low|reorder|order|buy|procure)/.test(q) && !/forecast/.test(q)){
+    const P = ML.profiles().filter(p=>p.q<=Number(p.i.reorderPoint)||p.cover<p.lead).sort((a,b)=>a.cover-b.cover);
+    return P.length ? 'Order these now:\n'+P.slice(0,8).map(p=>`• ${p.i.name}: ${fmtN(p.q)} on hand, ${p.cover===Infinity?'∞':Math.floor(p.cover)}d cover vs ${p.lead}d lead — order ${fmtN(p.roqSug)} ${p.i.unit}`).join('\n') : 'Nothing needs ordering — all items have cover beyond supplier lead times. ✔';
+  }
+  if (/(forecast|predict|demand|trend)/.test(q)){
+    const i = findItem(); if (i){ const p=ML.profile(i);
+      return `${i.name}: forecast ${fmtN(p.next)} ${i.unit} next month (trend ${p.trend>=0?'+':''}${p.trend.toFixed(1)}/mo), ${p.dailyRate.toFixed(1)}/day. On hand ${fmtN(p.q)} = ${p.cover===Infinity?'∞':Math.floor(p.cover)} days cover${p.stockoutOn?', projected stock-out '+p.stockoutOn:''}. Suggested ROP ${fmtN(p.ropSug)}.`; }
+    const top = ML.profiles().sort((a,b)=>b.next-a.next).slice(0,5);
+    return 'Next-month demand forecast (top 5):\n'+top.map(p=>`• ${p.i.name}: ${fmtN(p.next)} ${p.i.unit}`).join('\n');
+  }
+  if (/(stock|how (much|many)|on hand|have)/.test(q)){
+    const i = findItem(); if (i) return `${i.name}: ${fmtN(onHand(i.sku))} ${i.unit} on hand across ${activeLots(i.sku).length} lot(s). ${stockChipText(i)}`;
+  }
+  if (/(anomal|suspicious|unusual|theft|shrink)/.test(q)){
+    const a = ML.anomalies(); return a.length ? a.slice(0,5).map(x=>`• [${x.tag}] ${x.msg}`).join('\n') : 'No anomalies detected in the last 30 days. ✔';
+  }
+  if (/(run out|stockout|stock-out|zero)/.test(q)){
+    const P = ML.profiles().filter(p=>p.stockoutOn).sort((a,b)=>a.cover-b.cover).slice(0,6);
+    return P.length ? 'Projected stock-outs (soonest first):\n'+P.map(p=>`• ${p.i.name}: ${p.stockoutOn} (${Math.floor(p.cover)}d)`).join('\n') : 'No projected stock-outs at current consumption. ✔';
+  }
+  if (/(health|status|summary|briefing|report)/.test(q)){
+    const P=ML.profiles(), an=ML.anomalies(); return ML.briefing(P, an, ML.healthScore(P,an)).join('\n');
+  }
+  return null;
+}
+const stockChipText = i => { const qy=onHand(i.sku); return qy<=0?'STOCK-OUT.':(Number(i.reorderPoint)>0&&qy<=Number(i.reorderPoint)?'Below reorder point.':'Healthy.'); };
+function nexaContext(){
+  const P = ML.profiles();
+  return { org: CFG.orgName, date: today(),
+    kpis: { items:S.items.length, stockValue:stockValue(), stockouts:P.filter(p=>p.q<=0).length },
+    attention: P.filter(p=>p.q<=Number(p.i.reorderPoint)||p.cover<p.lead*2).slice(0,15).map(p=>({ name:p.i.name, sku:p.i.sku, onHand:p.q, unit:p.i.unit, coverDays:p.cover===Infinity?null:Math.floor(p.cover), leadDays:p.lead, forecastMonthly:p.next, rop:p.i.reorderPoint, ropSuggested:p.ropSug })),
+    expiring: S.lots.filter(l=>Number(l.qty)>0&&l.expiry&&daysTo(l.expiry)<=CFG.expiryWarnDays).slice(0,15).map(l=>({ sku:l.sku, lot:l.lotNo, qty:l.qty, expiry:l.expiry })),
+    anomalies: ML.anomalies().slice(0,8).map(a=>a.tag+': '+a.msg) };
+}
+
+/* ---------------- Excel / CSV — the local file database ---------------- */
+window.exportXlsx = () => {
+  const wb = XLSX.utils.book_new();
+  [['ITEMS',S.items],['LOTS',S.lots],['MOVEMENTS',S.movements],['SUPPLIERS',S.suppliers],['ORDERS',S.orders],['SALES',S.sales],['ZREADS',S.zreads],['ALERTS',S.alerts],['INTEGRATIONS',S.integrations]]
+    .forEach(([n,d])=> XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(d), n));
+  XLSX.writeFile(wb, `NEXMED-backup-${today()}.xlsx`); toast('Excel workbook exported');
+};
+window.exportCsv = (store) => {
+  const ws = XLSX.utils.json_to_sheet(S[store]||[]);
+  const blob = new Blob([XLSX.utils.sheet_to_csv(ws)], {type:'text/csv'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`NEXMED-${store}-${today()}.csv`; a.click();
+};
+window.importXlsx = () => {
+  const inp = document.createElement('input'); inp.type='file'; inp.accept='.xlsx,.xls,.csv';
+  inp.onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const wb = XLSX.read(await f.arrayBuffer());
+    const map = { ITEMS:'items', LOTS:'lots', MOVEMENTS:'movements', SUPPLIERS:'suppliers', ORDERS:'orders', SALES:'sales', ZREADS:'zreads', INTEGRATIONS:'integrations' };
+    let n=0;
+    for (const [sheet, store] of Object.entries(map)){
+      if (!wb.Sheets[sheet]) continue;
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheet]);
+      for (const r of rows){ if (r[KEYS[store]]){ await dbPut(store, r); n++; } }
+    }
+    await loadState(); toast(`Imported ${n} records`); render();
+  };
+  inp.click();
+};
+
+/* ---------------- boot ---------------- */
+(async function(){
+  await dbOpen(); await seedIfEmpty(); await loadState();
+  buildNav(); await initLogin();
+  if (CFG.apiUrl){ pullAll().then(ok=>{ if(ok) initLogin(); }); } else setNet(false);
+  const uidSaved = sessionStorage.getItem('nexmed.uid');
+  if (uidSaved){ const u=S.users.find(x=>x.id===uidSaved); if (u){ S.user=u;
+    $('#login').style.display='none'; $('#app').style.display='block';
+    $('#userChip').textContent=`${u.name} · ${u.role.toUpperCase()}`; nav('dashboard'); } }
+})();
+
+</script>
+</body>
+</html>
